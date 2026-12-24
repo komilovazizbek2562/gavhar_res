@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gavhar menyusi</title>
+<meta name="description" content="Gavhar restorani menyusi: 436 ta taom va ichimlik, narxlari, tarkibi va rasmlari bilan.">
+<meta name="theme-color" content="#033425">
+<link rel="icon" href="images/brand/logo-mini.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@500&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+
+<aside class="rail" id="rail">
+  <a class="logo" href="index.html" data-i-label="home"><img src="images/brand/logo.png" width="544" height="143" alt="Gavhar restaurant"></a>
+  <div class="find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-i-hint="search" data-i-label="search">
+  </div>
+  <nav id="cats" data-i-label="menu"></nav>
+  <div class="lang"></div>
+</aside>
+
+<main id="main">
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+</main>
+
+<button class="bar" id="bar" type="button" hidden>
+  <span class="kite" id="bar-count"></span><span data-i="cart">Savat</span><b class="price" id="bar-total"></b>
+</button>
+
+<dialog id="dish" aria-labelledby="dish-name"></dialog>
+<dialog id="cart" aria-labelledby="cart-name"></dialog>
+<p class="sr" id="say" aria-live="polite"></p>
+
+<script src="data/menu.js"></script>
+<script src="js/common.js"></script>
+<script src="js/menu.js"></script>
+</body>
+</html>

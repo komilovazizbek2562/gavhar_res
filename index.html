@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* Google Maps va eski QR kodlar "/?category_id=27..." havolasini ochadi: ularni yangi menyuga yo‘naltiramiz */
+if (/[?&](category_id|subcategory_id|search|service)=/.test(location.search)) location.replace('menu.html' + location.search);
+</script>
+<title>Gavhar restorani, Urganch</title>
+<meta name="description" content="Urganchdagi Gavhar restorani: Xorazm taomlari, mangal, tandir, baliq va shirinliklar. Har kuni 10:30 dan 23:00 gacha. Telefon: +998 62 224 17 17.">
+<meta name="theme-color" content="#033425">
+<meta property="og:type" content="restaurant">
+<meta property="og:title" content="Gavhar restorani, Urganch">
+<meta property="og:description" content="Shovot kanali bo‘yida Xorazm taomlari. Har kuni 10:30 dan 23:00 gacha.">
+<meta property="og:image" content="https://gavharestaurant.uz/images/menu/215.webp">
+<link rel="icon" href="images/brand/logo-mini.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@500&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Restaurant","name":"Gavhar","url":"https://gavharestaurant.uz/","telephone":"+998622241717","address":{"@type":"PostalAddress","addressLocality":"Urganch","addressRegion":"Xorazm","addressCountry":"UZ"},"geo":{"@type":"GeoCoordinates","latitude":41.5454952,"longitude":60.6226101},"openingHours":"Mo-Su 10:30-23:00","hasMenu":"https://gavharestaurant.uz/menu.html","servesCuisine":["Uzbek","Khorezm","Turkish","European","Sushi"]}
+</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 4.5 7.5 7.5L9 19.5"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M2.5 5.5h19M2.5 12h19M2.5 18.5h19"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7.2 2.6c.9-.4 1.9 0 2.3.9l1.4 3.2c.3.8.1 1.6-.5 2.2L8.8 10.300c1 2.100 2.700 3.900 4.900 4.900l1.500-1.600c.5-.6 1.400-.8 2.100-.5l3.200 1.400c.9.4 1.300 1.400.9 2.300l-1 2.700c-.3.8-1.100 1.400-2 1.400C10.200 20.900 3.100 13.800 3.100 5.600c0-.9.6-1.700 1.400-2Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6.300l3.800 2.200"/></symbol>
+  <clipPath id="arch" clipPathUnits="objectBoundingBox"><path d="M0 1V.3C0 .15 .3 .1 .5 0C.7 .1 1 .15 1 .3V1Z"/></clipPath>
+</svg>
+
+<header class="top" id="top">
+  <a class="logo" href="index.html"><img src="images/brand/logo.png" width="544" height="143" alt="Gavhar restaurant"></a>
+  <nav aria-label="Gavhar">
+    <a href="#xorazm" data-i="navKhorezm">Xorazm taomlari</a>
+    <a href="#oshxona" data-i="navKitchen">Oshxonalar</a>
+    <a href="#davra" data-i="navFeast">Davra uchun</a>
+    <a href="#manzil" data-i="navVisit">Manzil</a>
+  </nav>
+  <div class="lang"></div>
+  <a class="top-menu" href="menu.html"><span data-i="menu">Menyu</span><svg class="ico" aria-hidden="true"><use href="#i-bars"/></svg></a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="scene" aria-hidden="true">
+      <img class="sky" src="images/ui/skyline.svg" width="1672" height="420" alt="">
+      <img class="corner" src="images/ui/corner.svg" width="240" height="200" alt="">
+      <img class="rib-l" src="images/ui/ribbon-left.svg" width="760" height="161" alt="">
+      <img class="rib-r" src="images/ui/ribbon-right.svg" width="672" height="401" alt="">
+      <img class="sprig" src="images/ui/sprig.svg" width="420" height="420" alt="">
+    </div>
+    <div class="hero-text">
+      <h1 data-i="heroTitle">Shovot kanali bo‘yida Xorazm taomlari</h1>
+      <p data-i="heroText">Urganchdagi Gavhar restorani: barak va shivit oshi, mangal, tandir va baliq. Har kuni 10:30 dan 23:00 gacha.</p>
+      <div class="acts">
+        <a class="btn gold" href="menu.html"><span data-i="openMenu">Menyuni ochish</span><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></a>
+        <a class="btn line" href="tel:+998622241717"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>+998 62 224 17 17</a>
+      </div>
+      <p class="status"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span data-status></span></p>
+    </div>
+    <div class="gem">
+      <div id="gem"></div>
+      <span class="leaves" aria-hidden="true"><img src="images/ui/leaf.svg" alt=""><img src="images/ui/leaf.svg" alt=""><img src="images/ui/leaf.svg" alt=""><img src="images/ui/leaf.svg" alt=""><img src="images/ui/leaf.svg" alt=""><img src="images/ui/leaf.svg" alt=""><img src="images/ui/leaf.svg" alt=""></span>
+    </div>
+  </section>
+
+  <section class="facts">
+    <dl id="facts"></dl>
+    <figure>
+      <blockquote lang="en">“The finest combination of food and service we experienced in Urgench.”</blockquote>
+      <figcaption><a href="https://maps.app.goo.gl/mqfRPHyS8uEUJaG69" target="_blank" rel="noopener" data-i="quoteBy">Aivaras Lileika, Google Maps</a></figcaption>
+    </figure>
+  </section>
+
+  <section class="khorezm" id="xorazm">
+    <div class="kh-head">
+      <h2 data-i="khTitle">Xorazmda shuni yeyishadi</h2>
+      <p data-i="khText"></p>
+    </div>
+    <div class="kh-grid" id="khorezm"></div>
+  </section>
+
+  <section class="kitchens" id="oshxona">
+    <img class="wave" src="images/ui/wave.svg" alt="" aria-hidden="true">
+    <div class="ki-photo"><div class="arch"><img id="kitchen-photo" src="images/menu/304.webp" alt="" loading="lazy"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100V30C0 15 30 10 50 0C70 10 100 15 100 30V100Z"/></svg></div></div>
+    <div class="ki-list">
+      <h2 data-i="kiTitle">Bitta stolda bir nechta oshxona</h2>
+      <ul id="kitchens"></ul>
+      <a class="btn line" href="menu.html"><span data-i="allMenu">To‘liq menyu</span><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></a>
+    </div>
+  </section>
+
+  <section class="feast" id="davra">
+    <div class="fe-text">
+      <h2 data-i="feTitle">Necha kishisiz?</h2>
+      <p data-i="feText"></p>
+      <div class="sizes" id="sizes" role="group" data-i-label="feTitle"></div>
+      <div id="feast" aria-live="polite"></div>
+    </div>
+    <div class="fe-photo"><div class="frame"><img id="feast-photo" src="images/menu/245.webp" alt="" loading="lazy"></div></div>
+  </section>
+
+  <section class="visit" id="manzil">
+    <div class="vi-text">
+      <h2 data-i="viTitle">Lazgi muzeyi yonidamiz</h2>
+      <dl>
+        <div><dt data-i="addressL">Manzil</dt><dd data-i="address"></dd></div>
+        <div><dt data-i="hoursL">Ish vaqti</dt><dd><span data-i="hours"></span><br><span data-status></span></dd></div>
+        <div><dt data-i="phoneL">Joy band qilish</dt><dd><a href="tel:+998622241717">+998 62 224 17 17</a></dd></div>
+        <div><dt data-i="accessL">Qulaylik</dt><dd data-i="access"></dd></div>
+      </dl>
+      <div class="acts">
+        <a class="btn gold" href="https://www.google.com/maps/dir/?api=1&amp;destination=41.5454952,60.6226101" target="_blank" rel="noopener" data-i="route">Yo‘l ko‘rsatish</a>
+        <a class="btn line" href="tel:+998622241717" data-i="call">Qo‘ng‘iroq qilish</a>
+      </div>
+    </div>
+    <div class="map"><div class="frame"><iframe data-title src="https://www.google.com/maps?q=41.5454952,60.6226101&amp;z=16&amp;output=embed" title="Gavhar restorani xaritada" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div>
+  </section>
+</main>
+
+<footer>
+  <img class="wave" src="images/ui/wave.svg" alt="" aria-hidden="true">
+  <img class="mark" src="images/brand/logo.png" width="544" height="143" alt="Gavhar restaurant" loading="lazy">
+  <ul>
+    <li><a href="menu.html" data-i="menu">Menyu</a></li>
+    <li><a href="#xorazm" data-i="navKhorezm">Xorazm taomlari</a></li>
+    <li><a href="#davra" data-i="navFeast">Davra uchun</a></li>
+    <li><a href="#manzil" data-i="navVisit">Manzil</a></li>
+  </ul>
+  <p><span data-i="hours"></span><br><a href="tel:+998622241717">+998 62 224 17 17</a></p>
+  <div class="lang"></div>
+</footer>
+
+<script src="data/menu.js"></script>
+<script src="js/common.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>
