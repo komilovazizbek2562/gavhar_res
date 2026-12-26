@@ -104,12 +104,66 @@
 
   const drawCart = () => {
     const fee = sum() * service / 100;
-    $('cart').innerHTML = `<header><h2 id="cart-name">${t('cart')}</h2><button type="button" class="x" data-close aria-label="${t('close')}">×</button></header>` + (cart.size
+    const total = `<div class="all"><span>${t('total')}</span><span class="price">${money(sum() + fee)}</span></div>`;
+    $('cart').innerHTML = `<header><h2 id="cart-name">${t('cart')}</h2><button type="button" class="x" data-close aria-label="${t('close')}">×</button></header>` + (step === 'sent' ? receipt() : cart.size
       ? `<ul>${[...cart].map(([id, n]) => { const x = byId.get(id); return `<li><img src="${x.r ? thumb(id) : 'images/brand/logo-mini.png'}" alt=""><p>${name(x)}<span>${money(x.p * n)}</span></p>${stepper(id)}</li>`; }).join('')}</ul>
         <div class="sum">${service ? `<div><span>${t('subtotal')}</span><span class="price">${money(sum())}</span></div><div><span>${t('service')} (${service}%)</span><span class="price">${money(fee)}</span></div>` : ''}
-        <div class="all"><span>${t('total')}</span><span class="price">${money(sum() + fee)}</span></div>
-        <p class="note">${t('cartNote')}</p><button type="button" class="btn line" data-wipe>${t('clearCart')}</button></div>`
+        ${total}${foot()}</div>`
       : `<p class="empty">${t('cartEmpty')}</p>`);
+  };
+
+  /* Buyurtma: savat -> ofitsiant kerakmi? -> stol raqami -> yuborildi.
+     step: '' savat, 'ask' savol, 'waiter' yoki 'order' stol raqami, 'called' ofitsiant chaqirildi, 'sent' buyurtma ketdi */
+  const TABLE = /^[1-9]\d{0,2}$/;
+  let step = '', busy = false, fault = '', done = null, ticket = {};
+  let table = TABLE.test(params.get('table')) ? params.get('table') : ''; /* stoldagi QR kod: menu.html?table=5 */
+  const tableName = n => esc(t('tableN').replace('{n}', n));
+  const foot = () => {
+    const back = `<button type="button" class="quiet" data-step="${step === 'ask' ? '' : 'ask'}"${busy ? ' disabled' : ''}>${t('back')}</button>`;
+    if (step === 'ask') return `<h3 tabindex="-1">${t('askWaiter')}</h3>
+      <button type="button" class="choice" data-step="waiter"><b>${t('yesWaiter')}</b>${t('yesHint')}</button>
+      <button type="button" class="choice" data-step="order"><b>${t('noWaiter')}</b>${t('noHint')}</button>${back}`;
+    if (step === 'waiter' || step === 'order') return `<form novalidate>
+      <label for="table">${t('table')}</label>
+      <input id="table" name="table" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(table)}"${fault === 'tableBad' ? ' aria-invalid="true"' : ''}${fault ? ' aria-describedby="fault"' : ''}${busy ? ' readonly' : ''}>
+      <button class="btn gold"${busy ? ' disabled' : ''}>${t(busy ? 'sending' : step === 'order' ? 'sendOrder' : 'callWaiter')}</button>
+      ${fault ? `<p class="fault" id="fault" role="alert">${t(fault)}</p>` : ''}</form>${back}`;
+    if (step === 'called') return `<div class="told" role="status"><h3 tabindex="-1">${t('waiterSent')}</h3><p>${tableName(done.table)}. ${t('waiterShow')}</p></div>
+      <button type="button" class="btn line" data-close>${t('toMenu')}</button>`;
+    return `<button type="button" class="btn gold" data-step="ask">${t('order')}</button><button type="button" class="quiet" data-wipe>${t('clearCart')}</button>`;
+  };
+  const receipt = () => `<div class="receipt" role="status"><span class="kite" aria-hidden="true"></span><h3 tabindex="-1">${t('orderSent')}</h3>
+      <p class="which">${tableName(done.table)}, ${money(done.total)}</p><p>№ ${done.no}</p><p>${t('orderMore')}</p>
+      <button type="button" class="btn line" data-close>${t('toMenu')}</button></div>`;
+  const setStep = next => {
+    step = next; fault = '';
+    drawCart();
+    const box = $('cart');
+    box.querySelector('.sum')?.scrollIntoView({ block: 'end' });
+    (step === 'waiter' || step === 'order' ? box.querySelector(table ? 'form .btn' : '#table') : box.querySelector('.sum h3, .receipt h3, .sum .btn'))?.focus({ preventScroll: true });
+  };
+  const send = async () => {
+    if (busy) return;
+    if (!TABLE.test(table)) { fault = 'tableBad'; drawCart(); $('table').focus(); return; }
+    const kind = step, body = JSON.stringify({ kind, table, service, items: [...cart] });
+    /* Javob kelmay qayta yuborilsa raqam o‘zgarmaydi: server bitta buyurtmani ikki marta qabul qilmaydi */
+    if (ticket.body !== body) ticket = { body, key: Date.now().toString(36) + String(Math.floor(Math.random() * 1e4)).padStart(4, '0') };
+    busy = true; fault = '';
+    drawCart();
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+    try {
+      const r = await fetch('api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...JSON.parse(body), key: ticket.key }), signal: stop.signal });
+      const answer = await r.json().catch(() => null);
+      if (!answer?.ok) fault = { setup: 'sendOff', big: 'sendBig' }[answer?.error] || 'sendFail';
+    } catch { fault = 'sendFail'; }
+    clearTimeout(timer);
+    busy = false;
+    if (!$('cart').open) { $('cart').showModal(); document.body.classList.add('lock'); }
+    if (fault) { drawCart(); $('cart').querySelector('.sum').scrollIntoView({ block: 'end' }); $('cart').querySelector('form .btn')?.focus({ preventScroll: true }); return; }
+    done = { table, total: sum() * (1 + service / 100), no: ticket.key.slice(-4) };
+    ticket = {};
+    if (kind === 'order') { cart.clear(); save(); drawList(); }
+    setStep(kind === 'order' ? 'sent' : 'called');
   };
 
   const buy = id => cart.has(id) ? stepper(id) : `<button type="button" class="btn gold" data-more="${id}">${t('add')}</button>`;
@@ -131,6 +185,8 @@
   };
 
   const change = (id, by) => {
+    if (busy) return; /* buyurtma yuborilayotganda savat o‘zgarmaydi */
+    if (step === 'sent' || step === 'called') step = '';
     const n = (cart.get(id) || 0) + by, focus = document.activeElement?.closest('dialog, .dish');
     if (n > 0) cart.set(id, n); else cart.delete(id);
     save();
@@ -153,6 +209,7 @@
     if (sub) p.set('subcategory_id', sub);
     p.set('locale', lang);
     if (service) p.set('service', service);
+    if (params.has('table') && TABLE.test(table)) p.set('table', table);
     try { history[push ? 'pushState' : 'replaceState']({ cat: cat.id }, '', '?' + p); } catch { /* fayldan ochilganda ruxsat bo‘lmasligi mumkin */ }
   };
   const jump = sub => {
@@ -176,6 +233,7 @@
     else if ((el = hit('[data-open]'))) openDish(+el.dataset.open);
     else if ((el = hit('[data-close]'))) el.closest('dialog').close();
     else if (hit('[data-find]')) { scrollTo({ top: 0, behavior: 'instant' }); $('q').focus(); }
+    else if ((el = hit('[data-step]'))) setStep(el.dataset.step);
     else if (hit('[data-wipe]')) { cart.clear(); save(); drawCart(); drawList(); }
     else if (e.target.nodeName === 'DIALOG') e.target.close();
     else if (e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -184,6 +242,9 @@
   });
   $('bar').addEventListener('click', () => { drawCart(); $('cart').showModal(); document.body.classList.add('lock'); });
   for (const id of ['dish', 'cart']) $(id).addEventListener('close', () => document.body.classList.remove('lock'));
+  $('cart').addEventListener('close', () => { if (!busy) step = fault = ''; });
+  $('cart').addEventListener('input', e => { if (e.target.id === 'table') table = e.target.value.trim(); });
+  $('cart').addEventListener('submit', e => { e.preventDefault(); send(); });
   addEventListener('popstate', e => go(e.state?.cat ?? +new URLSearchParams(location.search).get('category_id')));
 
   let wait;
