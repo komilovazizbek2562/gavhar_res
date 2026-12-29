@@ -35,10 +35,12 @@ const drawPay = () => {
 const tellPay = () => {
   const left = $('pay-left'); if (!left) return;
   const n = pay.how === 'split' ? pay.sum - digits(field('card').value) - digits(field('app').value) : digits(field('gave').value) - pay.sum;
-  const short = n < 0 && (pay.how === 'split' || digits(field('gave').value));
+  const short = n < 0 && (pay.how === 'split' || field('gave').value.trim() !== '');
   left.className = short ? 'down' : '';
   left.textContent = short ? `${money(-n)} ${pay.how === 'split' ? 'ortiq' : 'yetmaydi'}` : n < 0 ? '–' : money(n);
 };
+/* Mehmon bergan pul yozilgan, lekin hisobga yetmasa, hisob yopilmaydi. Bo‘sh qoldirilsa, aynan hisob summasi olingan deb yoziladi */
+const lacks = () => pay.how === 'cash' && !pay.id && field('gave').value.trim() !== '' && digits(field('gave').value) < pay.sum;
 const paidNow = () => {
   if (pay.how !== 'split') return { [pay.how]: pay.sum };
   const card = digits(field('card').value), app = digits(field('app').value), cash = pay.sum - card - app;
@@ -55,6 +57,7 @@ document.addEventListener('input', e => {
 SUBMIT.pay = async () => {
   if ($('form').dataset.busy) return;
   const job = pay, p = paidNow(), day = job.day || undefined;
+  if (lacks()) return fail('short', 'gave');
   if (!p) return fail('pay', 'card');
   busy(true);
   try {

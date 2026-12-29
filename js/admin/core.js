@@ -41,6 +41,7 @@ const WHY = {
   date: 'Kunni tanlang: bugun yoki o‘tgan bir yil ichidagi kun.',
   money: 'Summani so‘mda yozing, masalan 120 000.',
   pay: 'To‘lovlar yig‘indisi hisobga teng emas. Summalarni tekshiring.',
+  short: 'Pul yetmaydi, hisob yopilmadi. Qolgani karta yoki ilovada to‘lansa, “Bo‘lib to‘lash”ni tanlang.',
   moved: 'Hisob shu orada o‘zgardi: uni boshqa odam yopgan yoki buyurtma bekor qilingan. Ro‘yxat yangilandi, summani tekshiring.',
   'tg-off': 'Telegram ulanmagan: Vercel’da TELEGRAM_BOT_TOKEN va TELEGRAM_CHAT_ID yo‘q.',
   'tg-token': 'Telegram bot kalitini tanimadi. TELEGRAM_BOT_TOKEN qiymatini tekshiring.',
