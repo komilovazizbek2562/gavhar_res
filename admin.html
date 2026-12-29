@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Gavhar boshqaruvi</title>
+<meta name="theme-color" content="#02261b">
+<link rel="icon" href="images/brand/logo-mini.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@500&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<main id="gate"><p class="wait">Yuklanmoqda…</p></main>
+
+<div id="app" hidden>
+  <header class="top">
+    <a class="logo" href="index.html"><img src="images/brand/logo.png" width="544" height="143" alt="Gavhar restaurant"></a>
+    <nav id="tabs" aria-label="Boshqaruv">
+      <button type="button" data-tab="orders">Buyurtmalar <b id="badge" hidden></b></button>
+      <button type="button" data-tab="dishes">Taomlar</button>
+      <button type="button" data-tab="groups">Bo‘limlar</button>
+    </nav>
+    <div class="side"><a href="menu.html" target="_blank" rel="noopener">Menyuni ko‘rish</a><button type="button" data-logout>Chiqish</button></div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<dialog id="form" aria-labelledby="form-name"></dialog>
+<dialog id="ask" aria-labelledby="ask-text"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="data/menu.js"></script>
+<script src="js/merge.js"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -9,13 +9,14 @@
 
   /* Tosh qirralari: har bir qirra menyuning bitta bo‘limiga olib boradi.
      pts = qirra burchaklari, box = rasm joylashadigan to‘rtburchak */
-  const FACETS = [
+  const facets = [
     { sub: 50, id: 261, pts: '500,0 0,316 175,382 500,178',        box: [-60, -46, 640, 450], x: '-30px', y: '-40px', shade: 0 },
     { sub: 34, id: 109, pts: '500,0 1000,316 830,382 500,178',     box: [430, -90, 640, 520], x: '30px',  y: '-40px', shade: .06 },
     { sub: 53, id: 301, pts: '0,316 500,1016 500,828 175,382',     box: [-150, 280, 1000, 760], x: '-40px', y: '30px', shade: .06 },
     { sub: 55, id: 694, pts: '1000,316 500,1016 500,828 830,382',  box: [330, 270, 900, 780], x: '40px',  y: '30px', shade: .06 },
     { sub: 48, id: 215, pts: '500,178 830,382 500,828 175,382',    box: [-112, 36, 1240, 827], x: '0px',   y: '26px', shade: 0 },
   ];
+  const FACETS = facets.filter(f => subs.has(f.sub));
   const KITE = '500,0 1000,316 500,1016 0,316';
   const drawGem = () => {
     $('gem').innerHTML = `<svg viewBox="-24 -24 1048 1064" role="group">
@@ -41,7 +42,7 @@
   };
 
   const drawKhorezm = () => {
-    $('khorezm').innerHTML = [269, 278, 423, 261, 272, 200].map((id, i) => {
+    $('khorezm').innerHTML = [269, 278, 423, 261, 272, 200].filter(id => item.has(id)).map((id, i) => {
       const x = item.get(id);
       return `<a href="${link(x.s, id)}"><div class="pic frame"><img src="${i < 2 ? photo(id) : thumb(id)}" alt="${esc(x.n[lang])}" loading="lazy"></div>
         <div class="row"><h3>${esc(x.n[lang])}</h3><span class="price">${money(x.p)}</span></div><p>${t('d' + id)}</p></a>`;
@@ -50,7 +51,7 @@
 
   const KITCHENS = [[53, 304], [49, 245], [48, 215], [50, 278], [52, 283], [51, 729], [54, 308], [55, 694], [45, 620], [60, 146]];
   const drawKitchens = () => {
-    $('kitchens').innerHTML = KITCHENS.map(([sub, id]) => {
+    $('kitchens').innerHTML = KITCHENS.filter(([sub]) => subs.has(sub)).map(([sub, id]) => {
       const list = inSub(sub), low = money(Math.min(...list.map(x => x.p)));
       const price = lang === 'uz' ? `${low}dan` : `${t('from')} ${low}`;
       return `<li><a href="${link(sub)}" data-photo="${id}"><img src="${thumb(id)}" alt="" loading="lazy"><b>${esc(subs.get(sub).n[lang])}</b><span>${list.length} ${t('dishes')}, ${price}</span></a></li>`;
@@ -58,17 +59,19 @@
   };
   const swap = e => {
     const a = e.target.closest('[data-photo]');
-    if (a) $('kitchen-photo').src = photo(a.dataset.photo);
+    if (a) $('kitchen-photo').src = photo(+a.dataset.photo);
   };
   $('kitchens').addEventListener('pointerover', swap);
   $('kitchens').addEventListener('focusin', swap);
 
-  const SETS = [[2, 246], [4, 245], [6, 244]];
-  let size = 4;
+  const SETS = [[2, 246], [4, 245], [6, 244]].filter(([, id]) => item.has(id));
+  let size = SETS.some(s => s[0] === 4) ? 4 : SETS[0]?.[0];
   const drawFeast = () => {
+    $('davra').hidden = !SETS.length;
+    if (!SETS.length) return;
     const [n, id] = SETS.find(s => s[0] === size), x = item.get(id);
     $('sizes').innerHTML = SETS.map(([k]) => `<button type="button" id="size-${k}" data-n="${k}" aria-pressed="${k === size}"><b>${k}</b>${t('people')}</button>`).join('');
-    const parts = x.d[lang].split(', ').map(p => {
+    const parts = (x.d?.[lang] || '').split(', ').filter(Boolean).map(p => {
       const [name, qty] = p.split(' - ');
       return `<li>${esc(name[0].toUpperCase() + name.slice(1))}${qty ? ` <b>${esc(qty)}</b>` : ''}</li>`;
     }).join('');

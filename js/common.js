@@ -80,6 +80,9 @@ const TEXT = {
   toMenu:      { uz: 'Menyuga qaytish', ru: 'Вернуться в меню', en: 'Back to the menu' },
   sendFail:    { uz: 'Yuborilmadi. Qayta urinib ko‘ring yoki savatni ofitsiantga ko‘rsating.', ru: 'Не отправлено. Попробуйте ещё раз или покажите корзину официанту.', en: 'It was not sent. Try again, or show the cart to a waiter.' },
   sendOff:     { uz: 'Saytdan yuborish hozircha ishlamayapti. Savatni ofitsiantga ko‘rsating.', ru: 'Отправка с сайта пока не работает. Покажите корзину официанту.', en: 'Sending from the site is not working yet. Show the cart to a waiter.' },
+  soldOut:     { uz: 'Hozir tugagan', ru: 'Сейчас нет в наличии', en: 'Sold out for now' },
+  sendOld:     { uz: 'Menyu yangilandi: savatdagi taom tugagan yoki narxi o‘zgargan. Sahifani yangilab, savatni tekshiring.', ru: 'Меню обновилось: блюдо закончилось или изменилась цена. Обновите страницу и проверьте корзину.', en: 'The menu has changed: a dish sold out or its price is different. Refresh the page and check your cart.' },
+  refresh:     { uz: 'Sahifani yangilash', ru: 'Обновить страницу', en: 'Refresh the page' },
   sendBig:     { uz: 'Buyurtma juda katta. Orqaga qaytib, ofitsiantni chaqiring.', ru: 'Заказ слишком большой. Вернитесь назад и позовите официанта.', en: 'This order is too large. Go back and call a waiter.' },
   subtotal:    { uz: 'Oraliq jami', ru: 'Сумма', en: 'Subtotal' },
   service:     { uz: 'Xizmat to‘lovi', ru: 'Обслуживание', en: 'Service' },
@@ -105,8 +108,23 @@ const t = key => TEXT[key][lang];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 const money = n => `${num(n)}\u00a0${t('som')}`;
-const thumb = id => `images/menu/s/${id}.webp`;
-const photo = id => `images/menu/${id}.webp`;
+
+/* Menyu = data/menu.js + admin paneldagi o‘zgarishlar (api/live). Server javob bermasa, oxirgi eslab qolingani ishlatiladi */
+const OWN = new Map(); /* admin paneldan yuklangan suratlar: taom raqami -> surat kaliti */
+if (window.GAVHAR && window.MENU) {
+  let live = window.GAVHAR_LIVE;
+  if (live) store.set('gavhar-live', JSON.stringify(live));
+  else try { live = JSON.parse(store.get('gavhar-live') || '{}'); } catch { live = {}; }
+  window.GAVHAR_BASE = window.GAVHAR;
+  window.GAVHAR = window.MENU.open(window.GAVHAR, live);
+  window.GAVHAR.items.forEach(x => { if (x.f) OWN.set(x.id, x.f); });
+}
+const thumb = id => OWN.has(id) ? `api/photo?s=1&k=${OWN.get(id)}` : `images/menu/s/${id}.webp`;
+const photo = id => OWN.has(id) ? `api/photo?k=${OWN.get(id)}` : `images/menu/${id}.webp`;
+
+/* Qidiruv: lotin va kirill yozuvini bitta ko‘rinishga keltiradi */
+const ABC = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'h', x: 'h', q: 'k' };
+const plain = s => s.toLowerCase().replace(/[‘’'`ʻʼ]/g, '').replace(/c(?=[eiy])/g, 's').replace(/c(?!h)/g, 'k').replace(/./gu, c => ABC[c] ?? c).replace(/(.)\1/g, '$1');
 
 /* Toshkent vaqti bo‘yicha ochiq yoki yopiq */
 function isOpen() {

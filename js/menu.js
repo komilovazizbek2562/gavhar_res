@@ -19,13 +19,10 @@
 
   /* Savat */
   let cart = new Map();
-  try { cart = new Map(JSON.parse(store.get('gavhar-cart') || '[]').filter(([id, n]) => byId.has(id) && n > 0)); } catch { /* buzilgan yozuv: bo‘sh savat */ }
+  try { cart = new Map(JSON.parse(store.get('gavhar-cart') || '[]').filter(([id, n]) => byId.has(id) && !byId.get(id).o && n > 0)); } catch { /* buzilgan yozuv: bo‘sh savat */ }
   const pieces = () => [...cart.values()].reduce((a, b) => a + b, 0);
   const sum = () => [...cart].reduce((a, [id, n]) => a + byId.get(id).p * n, 0);
 
-  /* Qidiruv: lotin va kirill yozuvini bitta ko‘rinishga keltiradi */
-  const ABC = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'h', x: 'h', q: 'k' };
-  const plain = s => s.toLowerCase().replace(/[‘’'`ʻʼ]/g, '').replace(/c(?=[eiy])/g, 's').replace(/c(?!h)/g, 'k').replace(/./gu, c => ABC[c] ?? c).replace(/(.)\1/g, '$1');
   /* Nomi faqat ruscha yozilgan taomlar o‘zbekcha so‘z bilan ham topilsin */
   const ALSO = [['lagman', 'lagmon'], ['plov', 'palov osh'], ['palov', 'plov osh'], [' sup', 'shorva'], ['kurits', 'tovuk'], ['kurin', 'tovuk'], ['chiken', 'tovuk'], ['govya', 'mol goshti'], ['baranin', 'koy goshti'], [' rib', 'balik'], ['sazan', 'balik'], ['laka', 'balik'], ['losos', 'balik'], ['grib', 'kozikorin'], ['klubni', 'kulupnay'], ['morojen', 'muzkaymok'], ['krevet', 'krevetka'], ['pitsa', 'pizza'], ['pizza', 'pitsa'], ['piza', 'pitsa'], ['pisa', 'pitsa pizza'], ['sok', 'sharbat']];
   const wide = s => ALSO.reduce((a, [k, v]) => (' ' + s).includes(k) ? a + ' ' + plain(v) : a, s);
@@ -41,9 +38,9 @@
   /* Bo‘laklar */
   const name = x => esc(x.n[lang]);
   const stepper = id => `<div class="step"><button type="button" data-less="${id}" aria-label="${t('remove')}">−</button><b>${cart.get(id)}</b><button type="button" data-more="${id}" aria-label="${t('add')}">+</button></div>`;
-  const control = id => cart.has(id) ? stepper(id) : `<button type="button" class="kite plus" data-more="${id}" aria-label="${t('add')}: ${name(byId.get(id))}"></button>`;
+  const control = id => byId.get(id).o ? `<span class="gone">${t('soldOut')}</span>` : cart.has(id) ? stepper(id) : `<button type="button" class="kite plus" data-more="${id}" aria-label="${t('add')}: ${name(byId.get(id))}"></button>`;
   const meta = x => [x.w && `${num(x.w)} ${t('g')}`, x.t && `${x.t} ${t('min')}`].filter(Boolean).join(', ');
-  const card = (x, lead) => `<article class="dish${lead ? ' lead' : ''}" data-id="${x.id}">
+  const card = (x, lead) => `<article class="dish${lead ? ' lead' : ''}${x.o ? ' off' : ''}" data-id="${x.id}">
     <div class="pic"><button type="button" class="open frame" data-open="${x.id}" aria-label="${name(x)}">${x.r ? `<img src="${lead ? photo(x.id) : thumb(x.id)}" alt="" loading="lazy" decoding="async">` : EMPTY}</button><span class="ctl" style="display:contents">${control(x.id)}</span></div>
     <h3 data-open="${x.id}">${name(x)}</h3>${meta(x) ? `<p class="meta">${meta(x)}</p>` : ''}<p class="price">${money(x.p)}</p></article>`;
 
@@ -127,7 +124,7 @@
       <label for="table">${t('table')}</label>
       <input id="table" name="table" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(table)}"${fault === 'tableBad' ? ' aria-invalid="true"' : ''}${fault ? ' aria-describedby="fault"' : ''}${busy ? ' readonly' : ''}>
       <button class="btn gold"${busy ? ' disabled' : ''}>${t(busy ? 'sending' : step === 'order' ? 'sendOrder' : 'callWaiter')}</button>
-      ${fault ? `<p class="fault" id="fault" role="alert">${t(fault)}</p>` : ''}</form>${back}`;
+      ${fault ? `<p class="fault" id="fault" role="alert">${t(fault)}</p>${fault === 'sendOld' ? `<button type="button" class="btn line" data-reload>${t('refresh')}</button>` : ''}` : ''}</form>${back}`;
     if (step === 'called') return `<div class="told" role="status"><h3 tabindex="-1">${t('waiterSent')}</h3><p>${tableName(done.table)}. ${t('waiterShow')}</p></div>
       <button type="button" class="btn line" data-close>${t('toMenu')}</button>`;
     return `<button type="button" class="btn gold" data-step="ask">${t('order')}</button><button type="button" class="quiet" data-wipe>${t('clearCart')}</button>`;
@@ -145,7 +142,7 @@
   const send = async () => {
     if (busy) return;
     if (!TABLE.test(table)) { fault = 'tableBad'; drawCart(); $('table').focus(); return; }
-    const kind = step, body = JSON.stringify({ kind, table, service, items: [...cart] });
+    const kind = step, body = JSON.stringify({ kind, table, service, sum: sum(), items: [...cart] });
     /* Javob kelmay qayta yuborilsa raqam o‘zgarmaydi: server bitta buyurtmani ikki marta qabul qilmaydi */
     if (ticket.body !== body) ticket = { body, key: Date.now().toString(36) + String(Math.floor(Math.random() * 1e4)).padStart(4, '0') };
     busy = true; fault = '';
@@ -154,7 +151,7 @@
     try {
       const r = await fetch('api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...JSON.parse(body), key: ticket.key }), signal: stop.signal });
       const answer = await r.json().catch(() => null);
-      if (!answer?.ok) fault = { setup: 'sendOff', big: 'sendBig' }[answer?.error] || 'sendFail';
+      if (!answer?.ok) fault = { setup: 'sendOff', big: 'sendBig', changed: 'sendOld' }[answer?.error] || 'sendFail';
     } catch { fault = 'sendFail'; }
     clearTimeout(timer);
     busy = false;
@@ -166,7 +163,7 @@
     setStep(kind === 'order' ? 'sent' : 'called');
   };
 
-  const buy = id => cart.has(id) ? stepper(id) : `<button type="button" class="btn gold" data-more="${id}">${t('add')}</button>`;
+  const buy = id => byId.get(id).o ? `<p class="gone">${t('soldOut')}</p>` : cart.has(id) ? stepper(id) : `<button type="button" class="btn gold" data-more="${id}">${t('add')}</button>`;
   let current = null;
   const drawDish = () => {
     const x = byId.get(current), s = subOf.get(x.s);
@@ -234,6 +231,7 @@
     else if ((el = hit('[data-close]'))) el.closest('dialog').close();
     else if (hit('[data-find]')) { scrollTo({ top: 0, behavior: 'instant' }); $('q').focus(); }
     else if ((el = hit('[data-step]'))) setStep(el.dataset.step);
+    else if (hit('[data-reload]')) location.reload();
     else if (hit('[data-wipe]')) { cart.clear(); save(); drawCart(); drawList(); }
     else if (e.target.nodeName === 'DIALOG') e.target.close();
     else if (e.ctrlKey || e.metaKey || e.shiftKey) return;

@@ -28,6 +28,7 @@ h1, h2, h3 { font-weight: 500; text-wrap: balance; }
 h1, h2 { font-family: var(--display); line-height: 1.02; letter-spacing: -.012em; }
 img { display: block; max-width: 100%; }
 a { color: inherit; }
+[hidden] { display: none !important; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 ::selection { background: var(--gold); color: var(--night); }
