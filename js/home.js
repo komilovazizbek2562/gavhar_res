@@ -87,8 +87,20 @@
     $(`size-${size}`).focus({ preventScroll: true });
   });
 
+  /* Telegram bot: suhbatning haqiqiy ko‘rinishi, taom va narxi menyudan */
+  const drawBot = () => {
+    if (!RULES.bt) return;
+    document.querySelectorAll('[data-bot]').forEach(el => { el.hidden = false; });
+    document.querySelectorAll('[data-bot-link]').forEach(a => { a.href = `https://t.me/${RULES.bt}`; });
+    document.querySelectorAll('[data-bot-name]').forEach(a => { a.textContent = '@' + RULES.bt; });
+    const x = [269, 278, 261].map(id => item.get(id)).find(Boolean) || items.find(i => i.r), gold = s => esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>');
+    $('tg-steps').innerHTML = ['tg1', 'tg2', 'tg3'].map(k => `<li>${t(k)}</li>`).join('');
+    $('chat').innerHTML = `<div class="msg"><img src="${photo(x.id)}" alt="" loading="lazy"><p><b>${esc(x.n[lang])}</b><br>${money(x.p)}<br><br>${t('tgCart').replace('{s}', money(x.p * 2))}</p></div>
+      <div class="keys"><span>−</span><span>2</span><span>+</span></div><div class="keys"><span>${t('tgSend')}</span></div><div class="msg late"><p>${gold(t('tgDone'))}</p></div>`;
+  };
+
   const draw = () => {
-    drawGem(); drawFacts(); drawKhorezm(); drawKitchens(); drawFeast();
+    drawGem(); drawFacts(); drawKhorezm(); drawKitchens(); drawFeast(); drawBot();
     document.querySelector('[data-title]').title = t('mapTitle');
   };
   mountLang(draw);
@@ -102,7 +114,7 @@
 
   /* Bo‘limlar ekranga kirganda ohista ko‘tariladi. Harakat o‘chirilgan bo‘lsa, hammasi darrov ko‘rinadi */
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const rise = [...document.querySelectorAll('.facts > *, .kh-head, #khorezm, .arch, .ki-list, .fe-text, .fe-photo, .vi-text, .map')].filter(el => el.getBoundingClientRect().top > innerHeight);
+    const rise = [...document.querySelectorAll('.facts > *, .kh-head, #khorezm, .arch, .ki-list, .fe-text, .fe-photo, .tg-text, .chat, .vi-text, .map')].filter(el => el.getBoundingClientRect().top > innerHeight);
     const io = new IntersectionObserver(list => list.forEach(e => {
       if (!e.isIntersecting) return;
       e.target.classList.remove('wait');

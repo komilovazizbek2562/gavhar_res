@@ -31,6 +31,7 @@ const SAY = {
   'group-new': x => `Yangi bo‘lim qo‘shdi: ${esc(x.n)}`,
   sort: x => x.what === 'oi' ? 'Taomlar tartibini o‘zgartirdi' : 'Bo‘limlar tartibini o‘zgartirdi',
   settings: x => `Sozlamani saqladi: ${[x.tb[0] !== x.tb[1] && `stollar ${x.tb[0] ? `${x.tb[0]} ta o‘rniga ` : ''}${x.tb[1]} ta`, x.sv[0] !== x.sv[1] && `xizmat to‘lovi ${x.sv[0]}% o‘rniga ${x.sv[1]}%`].filter(Boolean).join(', ') || 'o‘zgarishsiz'}`,
+  bot: x => x.on ? `Telegram botni yoqdi: @${esc(x.n)}` : 'Telegram botni o‘chirdi',
   'staff-new': x => `Xodim qo‘shdi: ${esc(x.n)}, ${JOBS[x.job].toLowerCase()}`,
   staff: x => `Xodimni tahrirladi: ${x.was ? `${esc(x.was)} o‘rniga ` : ''}${esc(x.n)}, ${JOBS[x.job].toLowerCase()}`,
   'staff-code': x => `${esc(x.n)}ga yangi kod berdi`,

@@ -25,19 +25,24 @@ function rowsOf(items, dishes) {
   return { rows, changed, sum: rows.reduce((a, r) => a + r[1] * r[2], 0), big: rows.length > MAX_KINDS || rows.some(r => r[1] > MAX_EACH) };
 }
 
-/* o: { k: order | waiter, t: stol, i: qatorlar, sum, s: xizmat foizi, at, w: kim kiritgan, m: izoh } */
-function compose(o, key) {
-  const fee = o.sum * (o.s || 0) / 100, more = o.i.length - MAX_KINDS;
+/* o: { k: order | waiter, t: stol, i: qatorlar, sum, s: xizmat foizi, at, w: kim kiritgan, m: izoh,
+   u: [Telegram raqami, tili] va g: ismi, buyurtma botdan kelgan bo‘lsa } */
+function compose(o, key, fresh = true) {
+  const fee = o.sum * (o.s || 0) / 100, rows = [];
+  /* Telegram bitta xabarga 4096 belgidan ortig‘ini olmaydi */
+  let size = 0;
+  for (const r of o.i.slice(0, MAX_KINDS)) { const line = `<b>${r[1]} ×</b> ${esc(r[3])}, ${money(r[1] * r[2])}`; if ((size += line.length) > 3400) break; rows.push(line); }
+  const more = o.i.length - rows.length;
   return [
-    o.k === 'order' ? `🧾 <b>${o.t}-stol: yangi buyurtma</b>` : `🙋 <b>${o.t}-stol ofitsiant chaqiryapti</b>`,
-    o.k === 'order' ? '' : '\nSavatida (hali buyurtma emas):',
-    ...o.i.slice(0, MAX_KINDS).map(r => `<b>${r[1]} ×</b> ${esc(r[3])}, ${money(r[1] * r[2])}`),
+    o.k === 'order' ? `🧾 <b>${o.t}-stol: ${fresh ? 'yangi buyurtma' : 'buyurtma'}</b>` : `🙋 <b>${o.t}-stol ofitsiant ${fresh ? 'chaqiryapti' : 'chaqirdi'}</b>`,
+    o.k === 'order' ? '' : o.i.length ? '\nSavatida (hali buyurtma emas):' : null,
+    ...rows,
     more > 0 ? `va yana ${more} xil taom` : null,
     o.m ? `\n✍️ <b>${esc(o.m)}</b>` : null,
     '',
     o.s ? `Xizmat to‘lovi (${o.s}%): ${money(fee)}` : null,
-    `<b>Jami: ${money(o.sum + fee)}</b>`,
-    `№ ${key.slice(-4)}, soat ${clock(o.at)}${o.w ? `, ${esc(o.w)}` : ''}`,
+    o.i.length ? `<b>Jami: ${money(o.sum + fee)}</b>` : null,
+    `№ ${key.slice(-4)}, soat ${clock(o.at)}${o.w ? `, ${esc(o.w)}` : o.g !== undefined ? `, botdan: ${esc(o.g || 'mehmon')}` : ''}`,
   ].filter(line => line !== null).join('\n');
 }
 
@@ -49,10 +54,11 @@ async function add(key, o, more = []) {
 }
 
 /* Kun yozuvlari: raqam -> buyurtma, st: holati (new, ok pishyapti, ready tayyor, done berildi, no bekor), rd: tayyor bo‘lgan vaqti,
-   cl: hisobi yopilgan [vaqti, oldingi holati, kim, hisob raqami], pay: hisob to‘lovi { cash, card, app }, no: bekor qilgan [vaqti, kim], tg: guruhga bormagan */
+   cl: hisobi yopilgan [vaqti, oldingi holati, kim, hisob raqami], pay: hisob to‘lovi { cash, card, app }, no: bekor qilgan [vaqti, kim], tg: guruhga bormagan,
+   mid: guruhdagi xabar raqami. Mehmonning Telegram raqami (u) panelga berilmaydi */
 function listOf(all) {
   return Object.keys(all).filter(k => !k.includes(':')).map(k => ({
-    key: k, ...all[k], st: all['st:' + k] || 'new', tg: all['tg:' + k] ? 1 : 0, cl: all['cl:' + k]?.[0] || 0, rd: all['rd:' + k] || 0, no: all['no:' + k],
+    key: k, ...all[k], u: undefined, st: all['st:' + k] || 'new', tg: all['tg:' + k] ? 1 : 0, cl: all['cl:' + k]?.[0] || 0, rd: all['rd:' + k] || 0, no: all['no:' + k],
   })).sort((a, b) => b.at - a.at);
 }
 
@@ -70,4 +76,4 @@ function billsOf(all) {
   return [...out.values()].map(b => ({ ...b, p: all['pay:' + b.id] || { cash: b.sum } })).sort((a, b) => b.at - a.at);
 }
 
-module.exports = { billsOf, TABLE, CODE, rowsOf, compose, add, listOf, money };
+module.exports = { billsOf, TABLE, CODE, rowsOf, compose, add, listOf, money, esc, clock };

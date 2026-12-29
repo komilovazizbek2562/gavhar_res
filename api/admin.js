@@ -4,10 +4,12 @@ const crypto = require('crypto');
 const store = require('./_lib/store.js');
 const telegram = require('./_lib/telegram.js');
 const menu = require('./_lib/menu.js');
+const speech = require('./_lib/words.js');
 const book = require('./_lib/orders.js');
+const desk = require('./_lib/desk.js');
 const sums = require('../js/sums.js');
 
-const { KEY, run } = store;
+const { KEY, run, trace } = store;
 const COOKIE = 'gavhar_admin', DAYS = 30, SEEN = 300;     /* SEEN: panel oxirgi marta ko‘ringandan keyin necha soniya "ochiq" hisoblanadi */
 const TRIES = 10, TRIES_ALL = 300, PAUSE = 900;          /* 15 daqiqada noto‘g‘ri parollar: bitta manzildan va jami */
 const PHOTO_KEEP = 86400, PHOTO_MAX = 2_000_000;
@@ -23,9 +25,6 @@ const CAN = {
 
 class Bad extends Error { constructor(code, error) { super(error); this.code = code; } }
 const need = (ok, error, code = 400) => { if (!ok) throw new Bad(code, error); };
-
-/* Harakatlar tarixi: kim, qachon, nima qildi. Amalning o‘zi bilan bitta buyruqda yoziladi, shuning uchun biri bor, ikkinchisi yo‘q bo‘lib qolmaydi */
-const trace = (who, a, data = {}) => { const list = KEY.log(store.day()); return [['RPUSH', list, JSON.stringify({ at: Date.now(), w: who.n, r: who.role, a, ...data })], ['EXPIRE', list, store.KEEP]]; };
 
 /* ---------- Kirish ---------- */
 const password = () => (process.env.ADMIN_PASSWORD || '').trim();
@@ -220,16 +219,14 @@ const ALL_STEPS = ['new', 'ok', 'ready', 'done', 'no'], STEPS = { owner: ALL_STE
 async function setStatus({ day, key, st }, who) {
   const date = dayOf(day, who), list = KEY.orders(date);
   need(book.CODE.test(String(key)) && STEPS[who.role].includes(st), 'status');
-  const [[raw, was, closed, ready]] = await run([['HMGET', list, key, `st:${key}`, `cl:${key}`, `rd:${key}`]]);
+  const [[raw, before, closed, rd, mid]] = await run([['HMGET', list, key, `st:${key}`, `cl:${key}`, `rd:${key}`, `mid:${key}`]]);
   need(raw, 'gone', 404);
   need(!closed, 'closed', 409);
-  if (who.role === 'kitchen') need(JSON.parse(raw).k === 'order' && !['"done"', '"no"'].includes(was), 'closed', 409);
-  const set = [`st:${key}`, JSON.stringify(st)], drop = [];
-  if (st === 'ready') set.push(`rd:${key}`, Date.now()); else if (ready && ['new', 'ok'].includes(st)) drop.push(`rd:${key}`);
-  if (st === 'no') set.push(`no:${key}`, JSON.stringify([Date.now(), who.n])); else if (was === '"no"') drop.push(`no:${key}`);
-  /* Bekor qilish va undan qaytarish tarixga yoziladi, oshxonaning odatdagi bosqichlari emas */
-  const o = JSON.parse(raw), told = o.k === 'order' && was !== JSON.stringify(st) && (st === 'no' || was === '"no"') ? trace(who, st === 'no' ? 'cancel' : 'uncancel', { t: o.t, s: sums.full(o), was: was ? JSON.parse(was) : 'new', no: key.slice(-4), ...(date === store.day() ? {} : { d: date }) }) : [];
-  return write(date, [['HSET', list, ...set], ...(drop.length ? [['HDEL', list, ...drop]] : []), ...told], who);
+  const o = JSON.parse(raw), was = before ? JSON.parse(before) : 'new';
+  if (who.role === 'kitchen') need(o.k === 'order' && !['done', 'no'].includes(was), 'closed', 409);
+  const out = await write(date, desk.step({ date, key, o, was, rd, st, who }), who);
+  if (was !== st) await desk.spread({ o, key, date, st, who, mid });
+  return out;
 }
 
 /* Ofitsiant, kassir yoki boshqaruvchi kiritgan buyurtma */
@@ -242,7 +239,7 @@ async function addOrder({ t, items, sum, m, key }, who) {
   need(!want.changed && sum === want.sum, 'changed', 409);
   need(!want.big, 'big', 413);
   const note = line(m, 200), o = { k: 'order', t: String(t), i: want.rows, sum: want.sum, s: live.sv || 0, at: Date.now(), w: who.n, ...(note ? { m: note } : {}) };
-  if (await book.add(key, o, trace(who, 'add', { t: o.t, s: sums.full(o), no: key.slice(-4) })) && telegram.ready() && await telegram.send(book.compose(o, key)))
+  if (await book.add(key, o, trace(who, 'add', { t: o.t, s: sums.full(o), no: key.slice(-4) })) && telegram.ready() && await desk.tell(o, key, Boolean(live.bt)))
     await run([['HSET', KEY.orders(store.day(o.at)), `tg:${key}`, '1'], ['INCR', KEY.rev]], true);
   return orders({}, who);
 }
@@ -422,9 +419,46 @@ async function testTelegram() {
   return {};
 }
 
+/* ---------- Telegram bot ---------- */
+/* Bot manzili: loyihaning doimiy domeni. Vercel uni o‘zi beradi, bo‘lmasa panel ochilgan manzil olinadi */
+const hookOf = req => `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers.host}/api/bot`;
+const tg = async (method, data) => { const r = await telegram.api(method, data); need(r.ok, r.why === 'chat' ? 'tg-no' : 'tg-' + r.why, 502); return r.result; };
+/* Holati: on yoqilgan, other boshqa dasturga ulangan manzil, wait navbatda turgan xabarlar, err oxirgi xato va vaqti */
+async function bot(_, who, req) {
+  need(telegram.ready(), 'tg-off');
+  const [me, hook, [saved]] = await Promise.all([tg('getMe'), tg('getWebhookInfo'), run([['HGET', KEY.menu, 'bt']])]), mine = hook.url === hookOf(req);
+  let other = ''; if (hook.url && !mine) try { other = new URL(hook.url).host; } catch { other = hook.url; }
+  return { bot: { u: me.username, n: me.first_name, on: mine && Boolean(saved), other, wait: hook.pending_update_count || 0, err: hook.last_error_message || '', errAt: (hook.last_error_date || 0) * 1000 } };
+}
+/* Yoqish: Telegram xabarlarni bizga yuboradigan bo‘ladi, buyruqlar ro‘yxati va menyu tugmasi qo‘yiladi.
+   Bot nomi (bt) menyu yozuvida turadi: sayt botga havolani shunga qarab ko‘rsatadi, guruhda tugmalar shunga qarab chiqadi */
+async function botOn(_, who, req) {
+  need(telegram.ready(), 'tg-off');
+  const me = await tg('getMe'), url = hookOf(req);
+  await tg('setWebhook', { url, secret_token: telegram.secret(), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true, max_connections: 20 });
+  const list = l => Object.entries(speech.COMMANDS[l]).map(([command, description]) => ({ command, description })), all = { type: 'all_private_chats' };
+  /* Bular bezak: bittasi o‘tmasa ham bot ishlayveradi */
+  await Promise.all([
+    telegram.api('setMyCommands', { commands: list('uz'), scope: all }), ...['ru', 'en'].map(l => telegram.api('setMyCommands', { commands: list(l), scope: all, language_code: l })),
+    telegram.api('setMyCommands', { commands: list('crew'), scope: { type: 'chat', chat_id: telegram.crew() } }),
+    telegram.api('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Menyu', web_app: { url: new URL('/menu.html', url).href } } }),
+    /* Tavsifni egasi yozgan bo‘lsa, unga tegilmaydi */
+    telegram.api('getMyDescription').then(r => r.ok && !r.result?.description && Promise.all([telegram.api('setMyDescription', { description: speech.ABOUT.uz }), ...['ru', 'en'].map(l => telegram.api('setMyDescription', { description: speech.ABOUT[l], language_code: l }))])),
+  ]);
+  const out = await save({ bt: me.username }, trace(who, 'bot', { on: 1, n: me.username }));
+  return { ...out, ...await bot(_, who, req) };
+}
+async function botOff(_, who, req) {
+  need(telegram.ready(), 'tg-off');
+  await tg('deleteWebhook');
+  await telegram.api('setChatMenuButton', { menu_button: { type: 'default' } });
+  const out = await save({ bt: null }, trace(who, 'bot', { on: 0 }));
+  return { ...out, ...await bot(_, who, req) };
+}
+
 const WORK = {
   menu: async () => ({ live: (await readMenu()).live }), item: saveItem, flag, group: saveGroup, order: saveOrder, photo: savePhoto, settings: saveSettings,
-  orders, status: setStatus, add: addOrder, bill, repay, beat, till, count, 'money-add': addMoney, 'money-drop': dropMoney, money, log, report, staff, 'staff-save': saveStaff, 'staff-drop': dropStaff, telegram: testTelegram,
+  orders, status: setStatus, add: addOrder, bill, repay, beat, till, count, 'money-add': addMoney, 'money-drop': dropMoney, money, log, report, staff, 'staff-save': saveStaff, 'staff-drop': dropStaff, telegram: testTelegram, bot, 'bot-on': botOn, 'bot-off': botOff,
 };
 
 module.exports = async (req, res) => {
@@ -447,7 +481,7 @@ module.exports = async (req, res) => {
     need(store.ready(), 'setup', 503);
     need(Object.hasOwn(WORK, body.do), 'do');
     need(!CAN[who.role] || CAN[who.role].includes(body.do), 'role', 403);
-    return reply(200, await WORK[body.do](body, who));
+    return reply(200, await WORK[body.do](body, who, req));
   } catch (e) {
     if (e instanceof Bad) return reply(e.code, { error: e.message });
     console.error(e.message);

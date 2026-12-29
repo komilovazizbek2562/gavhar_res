@@ -112,9 +112,36 @@ CLICK.fire = async () => {
   try { team = (await call('staff-drop', { id: x.id })).staff; edit = null; $('form').close(); draw(); toast(`${x.n} ro‘yxatdan olindi.`); } catch (e) { fail(e.message); }
 };
 
+/* ---------- Telegram bot ---------- */
+let robot = null, robotBad = '';
+const loadRobot = async () => { if (!setup.telegram) return; try { robot = (await call('bot')).bot; robotBad = ''; } catch (e) { robotBad = why(e); } if (tab === 'settings') draw(); };
+const robotNow = () => {
+  if (!setup.telegram) return '<p>Avval Telegram guruhi ulanadi: bot o‘sha kalit bilan ishlaydi.</p>';
+  if (robotBad) return `<p class="fault">${esc(robotBad)}</p><button type="button" class="btn line small" data-robot="look">Qayta tekshirish</button>`;
+  if (!robot) return '<p>Holati tekshirilyapti…</p>';
+  const late = robot.err && Date.now() - robot.errAt < 864e5;
+  return robot.on
+    ? `<p><b class="lit">Yoqilgan.</b> Mehmonlar <a href="https://t.me/${esc(robot.u)}" target="_blank" rel="noopener">@${esc(robot.u)}</a> orqali menyuni ko‘radi, stolidan buyurtma beradi, ofitsiantni chaqiradi. Saytda ham botga havola chiqib turadi.</p>
+      <p>Guruhdagi har bir buyurtma tagida tugmalar bor: Qabul qilish, Tayyor, Berildi. Guruh buyruqlari: /navbat va /bugun.</p>
+      ${robot.wait ? `<p>Navbatda ${robot.wait} ta xabar kutyapti.</p>` : ''}${late ? `<p class="fault">Telegram bugun soat ${clock(robot.errAt)} da ulana olmagan: ${esc(robot.err)}</p>` : ''}
+      <div class="acts"><button type="button" class="btn line small" data-robot="look">Holatini tekshirish</button><button type="button" class="quiet" data-robot="off">Botni o‘chirish</button></div>`
+    : `<p>Hozir bot faqat guruhga xabar yuboradi. Yoqsangiz, mehmonlar <b>@${esc(robot.u)}</b> ichida menyuni ko‘radi, stolidan buyurtma beradi va ofitsiantni chaqiradi, guruhda esa har bir buyurtma tagida Qabul qilish, Tayyor, Berildi tugmalari chiqadi.</p>
+      ${robot.other ? `<p class="fault">Bu bot hozir boshqa dasturga ulangan: ${esc(robot.other)}. Yoqsangiz, u yerda ishlamay qoladi.</p>` : ''}
+      <button type="button" class="btn gold small" data-robot="on">Botni yoqish</button>`;
+};
+CLICK.robot = async el => {
+  const what = el.dataset.robot;
+  if (what === 'off' && !await ask('Bot mehmonlarga javob bermay qo‘yadi, guruhdagi tugmalar ishlamaydi. Yangi buyurtmalar guruhga avvalgidek boraveradi. O‘chirilsinmi?', 'Botni o‘chirish')) return;
+  if (what === 'on' && robot?.other && !await ask(`Bot ${robot.other} dan uzilib, shu panelga ulanadi. Davom etilsinmi?`, 'Ulash')) return;
+  el.disabled = true;
+  if (what === 'look') { await loadRobot(); if (!robotBad) toast(robot.on ? 'Bot ishlab turibdi.' : 'Bot yoqilmagan.'); return; }
+  await act(async () => { const out = await call('bot-' + what); robot = out.bot; return out; }, what === 'on' ? 'Bot yoqildi. Telegram’da ochib, /start bosing.' : 'Bot o‘chirildi.');
+};
+
 /* ---------- Sozlamalar ---------- */
 VIEWS.settings = {
   name: 'Sozlamalar', icon: 'gear', part: 4, who: ['owner'],
+  open() { loadRobot(); },
   draw() {
     if (['tb', 'sv'].some(id => $(id) && $(id).value !== $(id).defaultValue)) return; /* yozilayotgan raqam o‘chib ketmasin */
     paint(`<div class="head"><h1>Sozlamalar</h1></div>
@@ -125,6 +152,7 @@ VIEWS.settings = {
         <p class="hint">0 bo‘lsa, hisobga hech narsa qo‘shilmaydi. Mehmon ham savatda shu foizni ko‘radi.</p>
         <p class="fault" role="alert"></p><button class="btn gold">Saqlash</button></form>
       <section class="settings"><h2>Telegram guruhi</h2><p>${setup.telegram ? 'Ulangan. Har bir yangi buyurtma va ofitsiant chaqiruvi guruhga ham boradi.' : 'Ulanmagan. Panel hech qayerda ochiq turmasa, mehmon saytdan buyurtma yubora olmaydi.'}</p>${setup.telegram ? '<button type="button" class="btn line small" data-tg data-f="tg">Sinov xabarini yuborish</button>' : ''}</section>
+      <section class="settings"><h2>Telegram bot</h2>${robotNow()}</section>
       <section class="settings"><h2>Ovoz</h2><p>Yangi buyurtma kelganda shu qurilmada jiringlaydi. Har bir qurilmada alohida yoqiladi.</p>${bell()}</section>
       <section class="settings"><h2>Sizning parolingiz</h2><p>Vercel’da, loyihaning Settings → Environment Variables bo‘limida ADMIN_PASSWORD nomi bilan turadi. Almashtirsangiz, hamma qurilma qayta kirishi kerak bo‘ladi.</p></section>`);
   },

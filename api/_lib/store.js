@@ -39,8 +39,11 @@ const KEY = {
   till: 'gavhar:till',                                  /* kassaning oxirgi sanog‘i: { sum, at, w } */
   purse: month => `gavhar:purse:${month}`, log: d => `gavhar:log:${d}`, /* oylik kirim-chiqim, kunlik harakatlar tarixi */
   orders: d => `gavhar:orders:${d}`, photo: (k, s) => `gavhar:photo:${k}:${s}`, tries: ip => `gavhar:try:${ip}`,
+  guest: id => `gavhar:u:${id}`,                         /* bot mehmoni: l tili, t stoli, w nima kutilyapti, o buyurtmalari, c215 savatda nechta */
 };
+/* Harakatlar tarixi: kim, qachon, nima qildi. Amalning o‘zi bilan bitta buyruqda yoziladi, shuning uchun biri bor, ikkinchisi yo‘q bo‘lib qolmaydi */
+const trace = (who, a, data = {}) => { const list = KEY.log(day()); return [['RPUSH', list, JSON.stringify({ at: Date.now(), w: who.n, r: who.role, a, ...data })], ['EXPIRE', list, KEEP]]; };
 /* Ekranlar o‘zgarish bor-yo‘qligini shu belgidan biladi. Undan buyurtmalar sonini bilib bo‘lmaydi */
 const stamp = (...parts) => crypto.createHash('sha256').update([token(), ...parts].join('|')).digest('base64url').slice(0, 10);
 
-module.exports = { ready, run, table, day, stamp, KEEP, KEY, token };
+module.exports = { ready, run, table, day, stamp, trace, KEEP, KEY, token };

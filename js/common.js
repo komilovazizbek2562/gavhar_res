@@ -40,6 +40,16 @@ const TEXT = {
   people:      { uz: 'kishi', ru: 'чел.', en: 'people' },
   perHead:     { uz: 'Kishi boshiga', ru: 'На человека', en: 'Per person' },
   seeInMenu:   { uz: 'Menyuda ko‘rish', ru: 'Смотреть в меню', en: 'See it on the menu' },
+  tgBot:       { uz: 'Telegram bot', ru: 'Telegram-бот', en: 'Telegram bot' },
+  tgTitle:     { uz: 'Buyurtma *Telegram*da ham', ru: 'Закажите в *Telegram*', en: 'Order in *Telegram* too' },
+  tgText:      { uz: 'Botimizda butun menyu bor: narxi, rasmi va tarkibi bilan. Stolingizdan turmay buyurtma berasiz.', ru: 'В боте всё меню: с ценами, фото и составом. Закажите, не вставая из-за стола.', en: 'The bot has the whole menu with prices, photos and ingredients. Order without leaving your table.' },
+  tg1:         { uz: 'Taomni tanlang yoki nomini yozing', ru: 'Выберите блюдо или напишите название', en: 'Pick a dish or type its name' },
+  tg2:         { uz: 'Stol raqamini belgilab, buyurtmani yuboring', ru: 'Укажите номер стола и отправьте заказ', en: 'Choose your table and send the order' },
+  tg3:         { uz: 'Taom tayyor bo‘lganda bot o‘zi yozadi', ru: 'Бот сам напишет, когда всё готово', en: 'The bot writes to you when it is ready' },
+  tgOpen:      { uz: 'Botni ochish', ru: 'Открыть бот', en: 'Open the bot' },
+  tgCart:      { uz: 'Savatda: 2 ta, {s}', ru: 'В корзине: 2, {s}', en: 'In your cart: 2, {s}' },
+  tgSend:      { uz: 'Buyurtmani yuborish', ru: 'Отправить заказ', en: 'Send the order' },
+  tgDone:      { uz: '*5-stol, № 4f2a* Buyurtmangiz tayyor, hozir olib kelishadi.', ru: '*Стол 5, № 4f2a* Заказ готов, сейчас принесут.', en: '*Table 5, no. 4f2a* Your order is ready and on its way.' },
   viTitle:     { uz: 'Lazgi muzeyi yonidamiz', ru: 'Мы рядом с музеем Лазги', en: 'Find us near the Lazgi Museum' },
   addressL:    { uz: 'Manzil', ru: 'Адрес', en: 'Address' },
   address:     { uz: 'Urganch shahri, Xorazm viloyati. Plus kod: GJWF+52X', ru: 'г. Ургенч, Хорезмская область. Plus-код: GJWF+52X', en: 'Urgench, Khorezm region, Uzbekistan. Plus code: GJWF+52X' },
@@ -111,13 +121,13 @@ const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 const money = n => `${num(n)}\u00a0${t('som')}`;
 
 /* Menyu = data/menu.js + admin paneldagi o‘zgarishlar (api/live). Server javob bermasa, oxirgi eslab qolingani ishlatiladi */
-let RULES = {}; /* tb: stollar soni, sv: xizmat to‘lovi foizi. Admin panelning Sozlamalar bo‘limidan */
+let RULES = {}; /* tb: stollar soni, sv: xizmat to‘lovi foizi, bt: Telegram bot nomi. Admin panelning Sozlamalar bo‘limidan */
 const OWN = new Map(); /* admin paneldan yuklangan suratlar: taom raqami -> surat kaliti */
 if (window.GAVHAR && window.MENU) {
   let live = window.GAVHAR_LIVE;
   if (live) store.set('gavhar-live', JSON.stringify(live));
   else try { live = JSON.parse(store.get('gavhar-live') || '{}'); } catch { live = {}; }
-  RULES = { tb: live.tb, sv: live.sv };
+  RULES = { tb: live.tb, sv: live.sv, bt: /^\w{5,32}$/.test(live.bt || '') ? live.bt : '' };
   window.GAVHAR_BASE = window.GAVHAR;
   window.GAVHAR = window.MENU.open(window.GAVHAR, live);
   window.GAVHAR.items.forEach(x => { if (x.f) OWN.set(x.id, x.f); });
@@ -125,9 +135,7 @@ if (window.GAVHAR && window.MENU) {
 const thumb = id => OWN.has(id) ? `api/photo?s=1&k=${OWN.get(id)}` : `images/menu/s/${id}.webp`;
 const photo = id => OWN.has(id) ? `api/photo?k=${OWN.get(id)}` : `images/menu/${id}.webp`;
 
-/* Qidiruv: lotin va kirill yozuvini bitta ko‘rinishga keltiradi */
-const ABC = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'h', x: 'h', q: 'k' };
-const plain = s => s.toLowerCase().replace(/[‘’'`ʻʼ]/g, '').replace(/c(?=[eiy])/g, 's').replace(/c(?!h)/g, 'k').replace(/./gu, c => ABC[c] ?? c).replace(/(.)\1/g, '$1');
+const plain = s => window.MENU.plain(s); /* qidiruv uchun: lotin va kirill bitta ko‘rinishda */
 
 /* Toshkent vaqti bo‘yicha ochiq yoki yopiq */
 function isOpen() {

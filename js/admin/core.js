@@ -8,7 +8,7 @@ const digits = s => +String(s).replace(/\D/g, '');
 
 /* VIEWS.kalit = { name, icon, part, who: [vazifalar], draw(), badge?() }; CLICK.kalit: data-kalit bosilganda */
 const VIEWS = {}, CLICK = {}, SUBMIT = {};
-const JOBS = { owner: 'Boshqaruvchi', hall: 'Ofitsiant', cash: 'Kassir', kitchen: 'Oshpaz' };
+const JOBS = { owner: 'Boshqaruvchi', hall: 'Ofitsiant', cash: 'Kassir', kitchen: 'Oshpaz', tg: 'Telegram guruhi' };
 let me = { role: '', name: '' };
 
 const WHY = {
@@ -46,6 +46,8 @@ const WHY = {
   'tg-token': 'Telegram bot kalitini tanimadi. TELEGRAM_BOT_TOKEN qiymatini tekshiring.',
   'tg-chat': 'Bot guruhga yoza olmadi. Bot guruhga qo‘shilganini va TELEGRAM_CHAT_ID to‘g‘riligini tekshiring.',
   'tg-network': 'Telegram javob bermadi. Bir ozdan keyin qayta sinang.',
+  'tg-busy': 'Telegram sekinroq bosishni so‘radi. Bir daqiqadan keyin qayta urinib ko‘ring.',
+  'tg-no': 'Telegram bu so‘rovni qabul qilmadi. Bir ozdan keyin qayta bosing.',
 };
 const why = e => WHY[e.message] || 'Kutilmagan xato. Sahifani yangilab, qayta urinib ko‘ring.';
 

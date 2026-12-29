@@ -13,7 +13,12 @@ if (/[?&](category_id|subcategory_id|search|service)=/.test(location.search)) lo
 <meta property="og:type" content="restaurant">
 <meta property="og:title" content="Gavhar restorani, Urganch">
 <meta property="og:description" content="Shovot kanali bo‘yida Xorazm taomlari. Har kuni 10:30 dan 23:00 gacha.">
-<meta property="og:image" content="https://gavharestaurant.uz/images/menu/215.webp">
+<meta property="og:url" content="https://gavhar-res.vercel.app/">
+<meta property="og:image" content="https://gavhar-res.vercel.app/images/ui/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gavhar-res.vercel.app/">
 <link rel="icon" href="images/brand/logo-mini.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +26,7 @@ if (/[?&](category_id|subcategory_id|search|service)=/.test(location.search)) lo
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/home.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Restaurant","name":"Gavhar","url":"https://gavharestaurant.uz/","telephone":"+998622241717","address":{"@type":"PostalAddress","addressLocality":"Urganch","addressRegion":"Xorazm","addressCountry":"UZ"},"geo":{"@type":"GeoCoordinates","latitude":41.5454952,"longitude":60.6226101},"openingHours":"Mo-Su 10:30-23:00","hasMenu":"https://gavharestaurant.uz/menu.html","servesCuisine":["Uzbek","Khorezm","Turkish","European","Sushi"]}
+{"@context":"https://schema.org","@type":"Restaurant","name":"Gavhar","url":"https://gavhar-res.vercel.app/","telephone":"+998622241717","address":{"@type":"PostalAddress","addressLocality":"Urganch","addressRegion":"Xorazm","addressCountry":"UZ"},"geo":{"@type":"GeoCoordinates","latitude":41.5454952,"longitude":60.6226101},"openingHours":"Mo-Su 10:30-23:00","hasMenu":"https://gavhar-res.vercel.app/menu.html","image":"https://gavhar-res.vercel.app/images/ui/share.jpg","servesCuisine":["Uzbek","Khorezm","Turkish","European","Sushi"]}
 </script>
 </head>
 <body>
@@ -106,6 +111,17 @@ if (/[?&](category_id|subcategory_id|search|service)=/.test(location.search)) lo
     <div class="fe-photo"><div class="frame"><img id="feast-photo" src="images/menu/245.webp" alt="" loading="lazy"></div></div>
   </section>
 
+  <!-- Bot panelda yoqilgan bo‘lsa ko‘rinadi -->
+  <section class="tg" id="bot" data-bot hidden>
+    <div class="tg-text">
+      <h2 data-i="tgTitle">Buyurtma Telegramda ham</h2>
+      <p data-i="tgText"></p>
+      <ol id="tg-steps"></ol>
+      <a class="btn gold" data-bot-link target="_blank" rel="noopener"><span data-i="tgOpen">Botni ochish</span><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></a>
+    </div>
+    <div class="chat" id="chat" aria-hidden="true"></div>
+  </section>
+
   <section class="visit" id="manzil">
     <div class="vi-text">
       <h2 data-i="viTitle">Lazgi muzeyi yonidamiz</h2>
@@ -113,6 +129,7 @@ if (/[?&](category_id|subcategory_id|search|service)=/.test(location.search)) lo
         <div><dt data-i="addressL">Manzil</dt><dd data-i="address"></dd></div>
         <div><dt data-i="hoursL">Ish vaqti</dt><dd><span data-i="hours"></span><br><span data-status></span></dd></div>
         <div><dt data-i="phoneL">Joy band qilish</dt><dd><a href="tel:+998622241717">+998 62 224 17 17</a></dd></div>
+        <div data-bot hidden><dt>Telegram</dt><dd><a data-bot-link data-bot-name target="_blank" rel="noopener"></a></dd></div>
         <div><dt data-i="accessL">Qulaylik</dt><dd data-i="access"></dd></div>
       </dl>
       <div class="acts">
@@ -132,6 +149,7 @@ if (/[?&](category_id|subcategory_id|search|service)=/.test(location.search)) lo
     <li><a href="#xorazm" data-i="navKhorezm">Xorazm taomlari</a></li>
     <li><a href="#davra" data-i="navFeast">Davra uchun</a></li>
     <li><a href="#manzil" data-i="navVisit">Manzil</a></li>
+    <li data-bot hidden><a data-bot-link target="_blank" rel="noopener" data-i="tgBot">Telegram bot</a></li>
   </ul>
   <p><span data-i="hours"></span><br><a href="tel:+998622241717">+998 62 224 17 17</a></p>
   <div class="lang"></div>

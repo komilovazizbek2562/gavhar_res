@@ -99,7 +99,7 @@ const UNIT = { dishes: 'Soni', pay: 'Hisob' };
 const lookRows = now => ({
   dishes: () => Object.entries(now.i).map(([id, r]) => [r[2] || (names.get(+id) ? tell(names.get(+id).n) : '№ ' + id), r[0], r[1]]).sort((a, b) => b[2] - a[2]),
   tables: () => Object.entries(now.t).map(([k, r]) => [`${k}-stol`, r[0], r[1]]).sort((a, b) => b[2] - a[2]),
-  staff: () => Object.entries(now.w).map(([k, r]) => [k || 'Mehmon o‘zi (QR yoki sayt)', r[0], r[1]]).sort((a, b) => b[2] - a[2]),
+  staff: () => Object.entries(now.w).map(([k, r]) => [k || 'Mehmon o‘zi (sayt yoki bot)', r[0], r[1]]).sort((a, b) => b[2] - a[2]),
   hours: () => Object.entries(now.h).sort((a, b) => lateHour(a[0]) - lateHour(b[0])).map(([k, r]) => [hourName(k), r[0], r[1]]),
   pay: () => Object.entries(PAY).filter(([k]) => now.p[k]).map(([k, name]) => [name, now.p[k][0], now.p[k][1]]),
 })[look]();

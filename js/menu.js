@@ -23,17 +23,7 @@
   const pieces = () => [...cart.values()].reduce((a, b) => a + b, 0);
   const sum = () => [...cart].reduce((a, [id, n]) => a + byId.get(id).p * n, 0);
 
-  /* Nomi faqat ruscha yozilgan taomlar o‘zbekcha so‘z bilan ham topilsin */
-  const ALSO = [['lagman', 'lagmon'], ['plov', 'palov osh'], ['palov', 'plov osh'], [' sup', 'shorva'], ['kurits', 'tovuk'], ['kurin', 'tovuk'], ['chiken', 'tovuk'], ['govya', 'mol goshti'], ['baranin', 'koy goshti'], [' rib', 'balik'], ['sazan', 'balik'], ['laka', 'balik'], ['losos', 'balik'], ['grib', 'kozikorin'], ['klubni', 'kulupnay'], ['morojen', 'muzkaymok'], ['krevet', 'krevetka'], ['pitsa', 'pizza'], ['pizza', 'pitsa'], ['piza', 'pitsa'], ['pisa', 'pitsa pizza'], ['sok', 'sharbat']];
-  const wide = s => ALSO.reduce((a, [k, v]) => (' ' + s).includes(k) ? a + ' ' + plain(v) : a, s);
-  const index = items.map(x => [x, wide(plain(Object.values(x.n).join(' ') + ' ' + Object.values(subOf.get(x.s).n).join(' '))), plain(Object.values(x.d || {}).join(' '))]);
-  const find = q => {
-    const words = plain(q).split(/\s+/).filter(Boolean);
-    const starts = (text, w) => new RegExp('(^|[^a-z0-9])' + w.replace(/[^a-z0-9]/g, '\\$&')).test(text);
-    /* 0: nomi shu so‘zdan boshlanadi, 1: nomida bor, 2: tarkibida bor */
-    const rank = r => words.every(w => starts(r[1], w)) ? 0 : words.every(w => r[1].includes(w)) ? 1 : words.every(w => (r[1] + ' ' + r[2]).includes(w)) ? 2 : 3;
-    return index.map(r => [rank(r), r[0]]).filter(r => r[0] < 3).sort((a, b) => a[0] - b[0]).map(r => r[1]);
-  };
+  const find = window.MENU.finder(window.GAVHAR);
 
   /* Bo‘laklar */
   const name = x => esc(x.n[lang]);

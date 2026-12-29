@@ -4,7 +4,7 @@ const dishOf = id => menu.items.find(x => x.id === id);
 const nameOf = r => esc(r[3] || (names.get(r[0]) ? tell(names.get(r[0]).n) : '№ ' + r[0]));
 const STATE = { new: 'Yangi', ok: 'Pishyapti', ready: 'Tayyor', done: 'Berildi', no: 'Bekor qilingan' };
 const move = (o, st, text, cls = 'gold') => `<button type="button" class="btn ${cls} small" data-st="${st}" data-key="${o.key}" data-day="${o.day || ''}" data-f="${o.key}${st}">${text}</button>`;
-const from = o => o.w ? esc(o.w) : 'Mehmon o‘zi';
+const from = o => o.w ? esc(o.w) : o.g !== undefined ? `Botdan${o.g ? `: ${esc(o.g)}` : ''}` : 'Mehmon o‘zi';
 const note = o => o.m ? `<p class="note">${esc(o.m)}</p>` : '';
 
 CLICK.st = async el => {
