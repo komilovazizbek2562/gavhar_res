@@ -30,9 +30,9 @@ const allTables = () => {
 const hallNow = () => { const s = allTables().map(t => stateOf(openOf(t))), n = k => s.filter(x => x === k).length; return { all: s.length, busy: s.length - n('free'), ready: n('ready'), call: n('call') }; };
 
 VIEWS.hall = {
-  name: 'Zal', icon: 'hall', part: 1, who: ['owner', 'hall'], quick: true, badge: () => hallNow().call + hallNow().ready,
+  name: 'Zal', icon: 'hall', part: 1, who: ['owner', 'hall', 'cash'], quick: true, badge: () => hallNow().call + hallNow().ready,
   draw() {
-    const now = hallNow(), shut = new Set(feed.orders.filter(o => o.cl).map(o => o.t + o.cl)).size;
+    const now = hallNow(), shut = (feed.bills || []).length;
     paint(`<div class="head"><h1>Zal</h1><p>${now.all} ta stoldan ${now.busy} tasi band${now.call ? `, <b>${now.call} tasi ofitsiant chaqiryapti</b>` : ''}${now.ready ? `, <b>${now.ready} tasiga taom tayyor</b>` : ''}. Bugun ${shut} ta hisob yopilgan.</p>${bell()}</div>
       ${live.tb || me.role !== 'owner' ? '' : `<p class="tip">Stollar soni kiritilmagan, hozircha ${TABLES} ta ko‘rsatilyapti. <button type="button" class="link" data-tab="settings">Sonini kiritish</button></p>`}
       <div class="tables">${allTables().map(t => {
@@ -63,16 +63,7 @@ CLICK.table = el => { sheet = el.dataset.table; $('sheet').showModal(); drawShee
 CLICK.unsheet = () => $('sheet').close();
 CLICK.cancel = async el => {
   const o = [...feed.orders, ...(past?.orders || [])].find(x => x.key === el.dataset.cancel);
-  if (o && await ask(`${o.t}-stolning ${money(full(o))} buyurtmasi bekor qilinsinmi?`, 'Bekor qilish', 'Yo‘q')) CLICK.st({ dataset: { key: o.key, st: 'no', day: past ? past.day : '' } });
-};
-CLICK.bill = async () => {
-  const t = sheet, orders = openOf(t), keys = orders.map(o => o.key), wait = orders.filter(o => o.k === 'order' && o.st !== 'done').length;
-  if (!await ask(`${t}-stol: ${money(total(orders))} to‘landimi?${wait ? ` Hali berilmagan ${wait} ta buyurtma ham yopiladi.` : ''}`, 'Ha, hisobni yopish')) return;
-  try {
-    setFeed(await call('bill', { keys, on: true }));
-    $('sheet').close(); draw();
-    toast(`${t}-stol hisobi yopildi.`, async () => { try { setFeed(await call('bill', { keys, on: false })); draw(); toast(`${t}-stol hisobi qayta ochildi.`); } catch (e) { toast(why(e), null, true); } });
-  } catch (e) { toast(why(e), null, true); await readFeed().catch(() => {}); draw(); }
+  if (o && await ask(`${o.t}-stolning ${money(full(o))} buyurtmasi bekor qilinsinmi?`, 'Bekor qilish', 'Yo‘q')) CLICK.st({ dataset: { key: o.key, st: 'no', day: past?.orders.includes(o) ? past.day : '' } });
 };
 
 /* ---------- Yangi buyurtma ---------- */
@@ -173,7 +164,7 @@ VIEWS.kitchen = {
 /* ---------- Buyurtmalar ---------- */
 let past = null; /* boshqaruvchi ochgan o‘tgan kun */
 VIEWS.orders = {
-  name: 'Buyurtmalar', icon: 'list', part: 1, who: ['owner', 'hall'], quick: true, badge: () => feed.orders.filter(o => o.st === 'new').length,
+  name: 'Buyurtmalar', icon: 'list', part: 1, who: ['owner', 'hall', 'cash'], quick: true, badge: () => feed.orders.filter(o => o.st === 'new').length,
   open() { past = null; },
   draw() {
     const f = past || feed, sold = f.orders.filter(o => o.k === 'order' && o.st !== 'no');
@@ -184,22 +175,16 @@ VIEWS.orders = {
       const next = { new: ['ok', 'Qabul qilish'], ok: ['ready', 'Tayyor'], ready: ['done', 'Berildi'] }[o.st];
       return (next ? move(p, ...next) : move(p, 'ok', 'Oshxonaga qaytarish', 'line')) + `<button type="button" class="btn line small" data-cancel="${o.key}">Bekor qilish</button>`; };
     const line = o => `<details class="line ${o.k === 'waiter' ? 'call' : o.st}" data-line="${o.key}"${opened.has(o.key) ? ' open' : ''}><summary><time>${clock(o.at)}</time><b>${esc(o.t)}-stol</b><span class="is">${o.k === 'waiter' ? o.st === 'new' ? 'Ofitsiant chaqiryapti' : 'Chaqirgan edi' : o.cl ? 'Hisobi yopilgan' : STATE[o.st]}</span><span class="by">${from(o)}</span><i>${o.k === 'waiter' ? '' : money(full(o))}</i></summary>
-      <div>${note(o)}${rows(o)}<p class="no">№ ${esc(o.key.slice(-4))}${o.s ? `, xizmat to‘lovi ${o.s}%` : ''}${o.cl ? `, hisob ${clock(o.cl)} da yopilgan` : ''}${o.no ? `, ${clock(o.no[0])} da ${esc(o.no[1])} bekor qilgan` : ''}${o.tg ? ', Telegram guruhiga bormagan' : ''}</p><div class="acts">${act(o)}</div></div></details>`;
+      <div>${note(o)}${rows(o)}<p class="no">№ ${esc(o.key.slice(-4))}${o.s ? `, xizmat to‘lovi ${o.s}%` : ''}${o.cl ? `, hisob ${clock(o.cl)} da yopilgan${billOf(o.key) ? ` (${low(billOf(o.key).p)})` : ''}` : ''}${o.no ? `, ${clock(o.no[0])} da ${esc(o.no[1])} bekor qilgan` : ''}${o.tg ? ', Telegram guruhiga bormagan' : ''}</p><div class="acts">${act(o)}</div></div></details>`;
     const open = f.orders.filter(o => !o.cl && !['done', 'no'].includes(o.st)), rest = f.orders.filter(o => !open.includes(o));
     paint(`<div class="head"><h1>Buyurtmalar</h1><p>${sold.length} ta buyurtma, ${money(sold.reduce((a, o) => a + full(o), 0))}</p>
-      ${me.role === 'owner' ? `<label class="day">Kun <input type="date" id="day" data-f="day" value="${f.day || ''}" max="${feed.today || ''}"></label>` : ''}${bell()}</div>
+      ${me.role === 'owner' ? `<label class="day">Kun <input type="date" id="day" data-f="day" value="${f.day || ''}" min="2026-12-01" max="${feed.today || ''}"></label>` : ''}${bell()}</div>
       <section class="lane"><h2>Ochiq <small>${open.length}</small></h2>${open.length ? open.map(line).join('') : '<p class="none">Kutayotgan buyurtma yo‘q.</p>'}</section>
       ${rest.length ? `<section class="lane"><h2>Tugagan <small>${rest.length}</small></h2>${rest.map(line).join('')}</section>` : ''}`);
   },
 };
 const opened = new Set();
 document.addEventListener('toggle', e => { const k = e.target.dataset?.line; if (k) { if (e.target.open) opened.add(k); else opened.delete(k); } }, true);
-CLICK.reopen = async el => {
-  el.disabled = true;
-  try { const out = await call('bill', { day: past?.day, keys: [el.dataset.reopen], on: false }); if (past) past = out; setFeed(out); toast('Hisob qayta ochildi.'); }
-  catch (e) { toast(why(e), null, true); forget(); }
-  draw();
-};
 document.addEventListener('change', async e => {
   if (e.target.id !== 'day') return;
   const day = e.target.value;

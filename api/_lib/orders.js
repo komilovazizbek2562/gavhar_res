@@ -1,5 +1,6 @@
 /* Buyurtmalar: mehmon savati ham, ofitsiant kiritgani ham shu yerdan o‘tadi */
 const store = require('./store.js');
+const { full } = require('../../js/sums.js');
 const { KEY, run } = store;
 
 const MAX_KINDS = 60, MAX_EACH = 99;                     /* bitta buyurtmada: taom turi va har biridan nechta */
@@ -48,11 +49,25 @@ async function add(key, o, more = []) {
 }
 
 /* Kun yozuvlari: raqam -> buyurtma, st: holati (new, ok pishyapti, ready tayyor, done berildi, no bekor), rd: tayyor bo‘lgan vaqti,
-   cl: hisobi yopilgan [vaqti, oldingi holati, kim], no: bekor qilgan [vaqti, kim], tg: guruhga bormagan */
+   cl: hisobi yopilgan [vaqti, oldingi holati, kim, hisob raqami], pay: hisob to‘lovi { cash, card, app }, no: bekor qilgan [vaqti, kim], tg: guruhga bormagan */
 function listOf(all) {
   return Object.keys(all).filter(k => !k.includes(':')).map(k => ({
     key: k, ...all[k], st: all['st:' + k] || 'new', tg: all['tg:' + k] ? 1 : 0, cl: all['cl:' + k]?.[0] || 0, rd: all['rd:' + k] || 0, no: all['no:' + k],
   })).sort((a, b) => b.at - a.at);
 }
 
-module.exports = { TABLE, CODE, rowsOf, compose, add, listOf, money };
+/* Yopilgan hisoblar. Bitta hisobda bir nechta buyurtma bo‘ladi, raqami shulardan birinchisiniki.
+   To‘lov turi yozilmagan eski hisob naqd deb olinadi */
+function billsOf(all) {
+  const out = new Map();
+  for (const key of Object.keys(all).filter(k => k.startsWith('cl:')).map(k => k.slice(3)).sort()) {
+    const o = all[key], [at, , w, id] = all['cl:' + key];
+    if (!o) continue;
+    const box = id || `${o.t}-${at}`, b = out.get(box) || { id: id || key, t: o.t, at, w, sum: 0, keys: [] };
+    b.keys.push(key); b.sum += full(o);
+    out.set(box, b);
+  }
+  return [...out.values()].map(b => ({ ...b, p: all['pay:' + b.id] || { cash: b.sum } })).sort((a, b) => b.at - a.at);
+}
+
+module.exports = { billsOf, TABLE, CODE, rowsOf, compose, add, listOf, money };

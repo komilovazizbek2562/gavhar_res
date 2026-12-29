@@ -29,11 +29,15 @@ const table = flat => {
   return out;
 };
 
-const day = (at = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(at);
+/* Ish kuni ertalab soat 4 da almashadi: yarim tundan o‘tgan mehmon va kechki kassa sanog‘i o‘sha kunning hisobida qoladi */
+const NIGHT = 4 * 36e5;
+const day = (at = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(at - NIGHT);
 const KEEP = 60 * 60 * 24 * 400;                         /* buyurtmalar tarixi: bir yildan ko‘proq */
 const KEY = {
-  menu: 'gavhar:menu', seq: 'gavhar:seq', staff: 'gavhar:staff', sums: 'gavhar:sums', seen: 'gavhar:seen',
-  rev: 'gavhar:rev', mrev: 'gavhar:mrev',               /* buyurtmalar va menyu necha marta o‘zgargani */
+  menu: 'gavhar:menu', seq: 'gavhar:seq', staff: 'gavhar:staff', sums: 'gavhar:sums2', seen: 'gavhar:seen',
+  rev: 'gavhar:rev', mrev: 'gavhar:mrev', crev: 'gavhar:crev', /* buyurtmalar, menyu va kassa necha marta o‘zgargani */
+  till: 'gavhar:till',                                  /* kassaning oxirgi sanog‘i: { sum, at, w } */
+  purse: month => `gavhar:purse:${month}`, log: d => `gavhar:log:${d}`, /* oylik kirim-chiqim, kunlik harakatlar tarixi */
   orders: d => `gavhar:orders:${d}`, photo: (k, s) => `gavhar:photo:${k}:${s}`, tries: ip => `gavhar:try:${ip}`,
 };
 /* Ekranlar o‘zgarish bor-yo‘qligini shu belgidan biladi. Undan buyurtmalar sonini bilib bo‘lmaydi */

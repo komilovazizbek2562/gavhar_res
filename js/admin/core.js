@@ -8,7 +8,7 @@ const digits = s => +String(s).replace(/\D/g, '');
 
 /* VIEWS.kalit = { name, icon, part, who: [vazifalar], draw(), badge?() }; CLICK.kalit: data-kalit bosilganda */
 const VIEWS = {}, CLICK = {}, SUBMIT = {};
-const JOBS = { owner: 'Boshqaruvchi', hall: 'Ofitsiant', kitchen: 'Oshpaz' };
+const JOBS = { owner: 'Boshqaruvchi', hall: 'Ofitsiant', cash: 'Kassir', kitchen: 'Oshpaz' };
 let me = { role: '', name: '' };
 
 const WHY = {
@@ -38,6 +38,10 @@ const WHY = {
   person: 'Xodimning ismini yozing.',
   staff: 'Xodimlar soni 60 taga yetdi. Ishlamayotganlarini olib tashlang.',
   day: 'Bu davrni ochib bo‘lmaydi. Ko‘pi bilan bir yilni tanlang.',
+  date: 'Kunni tanlang: bugun yoki o‘tgan bir yil ichidagi kun.',
+  money: 'Summani so‘mda yozing, masalan 120 000.',
+  pay: 'To‘lovlar yig‘indisi hisobga teng emas. Summalarni tekshiring.',
+  moved: 'Hisob shu orada o‘zgardi: uni boshqa odam yopgan yoki buyurtma bekor qilingan. Ro‘yxat yangilandi, summani tekshiring.',
   'tg-off': 'Telegram ulanmagan: Vercel’da TELEGRAM_BOT_TOKEN va TELEGRAM_CHAT_ID yo‘q.',
   'tg-token': 'Telegram bot kalitini tanimadi. TELEGRAM_BOT_TOKEN qiymatini tekshiring.',
   'tg-chat': 'Bot guruhga yoza olmadi. Bot guruhga qo‘shilganini va TELEGRAM_CHAT_ID to‘g‘riligini tekshiring.',
@@ -66,6 +70,9 @@ const ICONS = {
   dish: 'M3 17h18M5 17a7 7 0 0 1 14 0M12 10V8m-1 0h2',
   group: 'M4 5h7v6H4zm9 0h7v6h-7zM4 13h7v6H4zm9 0h7v6h-7z',
   qr: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h2v2h-2zm4 0h2m-6 4v2m4-2h2v2h-2z',
+  cash: 'M4 7h16v12H4zM4 7l2-3h12l2 3M12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  flow: 'M7 20V5M3.500 8.500 7 5l3.500 3.500M17 4v15m-3.500-3.500L17 19l3.500-3.500',
+  log: 'M12 21a9 9 0 1 0-8.500-6M3 9v6h6M12 7.500V12l3.200 2',
   staff: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6m1-15.500a3.500 3.500 0 0 1 0 6.500m2 3.500c2 .8 3 2.700 3 5.500',
   gear: 'M4 7h9m5 0h2M4 17h3m5 0h8M15.500 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zm-6 10a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
   more: 'M4 7h16M4 12h16M4 17h16',
@@ -131,11 +138,11 @@ const loadMenu = async () => { live = (await call('menu')).live; rebuild(); };
 /* Server saqlagan kalitlarni o‘zimizdagi nusxaga qo‘yadi */
 const take = out => { for (const [k, v] of Object.entries(out.set || {})) if (v === null) delete live[k]; else live[k] = v; rebuild(); return out; };
 
-const PARTS = ['', 'Zal va oshxona', 'Menyu', 'Boshqaruv'];
+const PARTS = ['', 'Zal va oshxona', 'Pul', 'Menyu', 'Boshqaruv'];
 const mine = () => Object.entries(VIEWS).filter(([, v]) => v.who.includes(me.role)).sort((a, b) => a[1].part - b[1].part);
 const drawNav = () => {
   const list = mine(), item = ([k, v]) => `<button type="button" data-tab="${k}">${ico(v.icon)}<span>${v.name}</span><b data-badge="${k}" hidden></b></button>`;
-  $('nav').innerHTML = PARTS.map((name, i) => { const part = list.filter(([, v]) => v.part === i); return part.length ? `<div>${name && list.length > 4 ? `<h2>${name}</h2>` : ''}${part.map(item).join('')}</div>` : ''; }).join('');
+  $('nav').innerHTML = PARTS.map((name, i) => { const part = list.filter(([, v]) => Math.floor(v.part) === i); return part.length ? `<div>${name && list.length > 4 ? `<h2>${name}</h2>` : ''}${part.map(item).join('')}</div>` : ''; }).join('');
   /* Telefonda pastki qator: eng kerakli to‘rttasi, qolgani "Barchasi" da */
   const few = list.filter(([, v]) => v.quick || list.length < 5).slice(0, 4);
   $('dock').innerHTML = few.map(item).join('') + `<button type="button" data-more aria-expanded="false" aria-controls="side">${ico('more')}<span>Barchasi</span></button>`;
@@ -160,7 +167,7 @@ const paint = html => fill($('view'), html);
 const draw = () => { if (!tab || $('app').hidden) return; VIEWS[tab].draw(); badges(); drawSheet(); };
 const show = (next, replace) => {
   const list = mine().map(([k]) => k);
-  tab = list.includes(next) ? next : list[0];
+  tab = list.includes(next) ? next : me.role === 'cash' ? 'cash' : list[0];
   if (location.hash !== '#' + tab) history[replace ? 'replaceState' : 'pushState'](null, '', '#' + tab);
   document.querySelectorAll('[data-tab]').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   drawer(false);

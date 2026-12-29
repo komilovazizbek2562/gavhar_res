@@ -1,7 +1,7 @@
 /* Gavhar boshqaruvi: ekranlarni yangilab turish va ovoz.
    Har 10 soniyada api/pulse so‘raladi: u CDN’dan keladi va deyarli bazaga bormaydi. Ro‘yxat faqat biror narsa o‘zgarsa o‘qiladi. */
 const EVERY = 10000, NIGHT = 60000, BEAT = 120000, RING = 20000;
-let feed = { orders: [] }, pulse = { o: '', m: '' }, timer = 0, beatAt = 0, offline = false;
+let feed = { orders: [] }, pulse = { o: '', m: '', c: '' }, timer = 0, beatAt = 0, offline = false;
 let sound = store.get('gavhar-sound') !== 'off', audio, lock, rung = new Set(), rungAt = 0;
 
 const clock = at => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit' }).format(at);
@@ -14,7 +14,7 @@ const readFeed = async want => { const out = await call('orders', { known: feed.
 /* Yozilgan zahoti server yangi ro‘yxatni qaytaradi */
 const setFeed = out => { if (out.orders && out.day === out.today) feed = out; return out; };
 
-const stopWatch = () => { clearTimeout(timer); timer = 0; feed = { orders: [] }; pulse = { o: '', m: '' }; rung.clear(); };
+const stopWatch = () => { clearTimeout(timer); timer = 0; feed = { orders: [] }; pulse = { o: '', m: '', c: '' }; rung.clear(); till = diary = team = null; tillOld = diaryOld = true; flowBook.clear(); shelf.clear(); books = {}; };
 const resting = () => { const h = window.SUMS.hour(Date.now()); return h >= 1 && h < 9; };
 const watch = async () => {
   clearTimeout(timer);
@@ -24,9 +24,12 @@ const watch = async () => {
     const r = await fetch('api/pulse', { signal: AbortSignal.timeout(9000) }), p = await r.json();
     if (!p.ok) throw new Error(p.error);
     if (!timer) return;
+    if (!diaryDay && (p.o !== pulse.o || p.m !== pulse.m || p.c !== pulse.c)) diaryOld = true;
     if (p.o !== pulse.o) { if (p.o !== feed.known) await readFeed(p.o); pulse.o = p.o; }
     /* Birinchi belgi: menyu kirishda o‘qilgan. Keyin almashsa, kimdir menyuni o‘zgartirgan */
     if (p.m !== pulse.m) { if (pulse.m) await loadMenu(); pulse.m = p.m; }
+    /* Kassa boshqa qurilmada o‘zgargan */
+    if (p.c !== pulse.c) { if (till && p.c !== till.c) tillOld = true; flowAged(); pulse.c = p.c; }
     if (Date.now() - beatAt > BEAT) { await call('beat'); beatAt = Date.now(); }
     offline = false;
   } catch { offline = true; }
@@ -39,8 +42,8 @@ const watch = async () => {
 };
 
 /* ---------- Ovoz ---------- */
-/* Kimga nima jiringlaydi: oshpazga yangi buyurtma; ofitsiantga chaqiruv, tayyor taom va 3 daqiqadan beri olinmagan buyurtma; boshqaruvchiga hamma yangisi */
-const loud = () => feed.orders.filter(o => !o.cl && (me.role === 'hall' ? o.st === 'ready' || o.st === 'new' && (o.k === 'waiter' || minutes(o.at) >= 3) : o.st === 'new'));
+/* Kimga nima jiringlaydi: oshpazga yangi buyurtma; ofitsiant va kassirga chaqiruv, tayyor taom va 3 daqiqadan beri olinmagan buyurtma; boshqaruvchiga hamma yangisi */
+const loud = () => feed.orders.filter(o => !o.cl && (['hall', 'cash'].includes(me.role) ? o.st === 'ready' || o.st === 'new' && (o.k === 'waiter' || minutes(o.at) >= 3) : o.st === 'new'));
 const ringIf = () => {
   const list = loud(), key = o => o.key + o.st, fresh = list.some(o => !rung.has(key(o)));
   if (!list.length || !fresh && Date.now() - rungAt < RING) return;

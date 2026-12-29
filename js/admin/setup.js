@@ -7,7 +7,7 @@ const CARD = [['uz', 'Menyu va buyurtma uchun kamerani tuting'], ['ru', 'Нав�
 
 let picked = null, large = true;
 VIEWS.qr = {
-  name: 'QR kodlar', icon: 'qr', part: 2, who: ['owner'],
+  name: 'QR kodlar', icon: 'qr', part: 3, who: ['owner'],
   open() { picked = null; },
   draw() {
     const list = Array.from({ length: tableCount() }, (_, i) => i + 1), on = t => !picked || picked.has(t), n = list.filter(on).length;
@@ -62,13 +62,13 @@ CLICK.png = async el => {
 /* ---------- Xodimlar ---------- */
 let team = null, teamBad = '';
 const loadTeam = async () => { try { team = (await call('staff')).staff; teamBad = ''; } catch (e) { teamBad = why(e); } if (tab === 'staff') draw(); };
-const DOES = { hall: 'Zal va buyurtmalarni ko‘radi, stolga buyurtma kiritadi, hisobni yopadi. Narx va hisobotlar yopiq.', kitchen: 'Faqat oshxona ekranini ko‘radi va taomni “tugadi” deb belgilaydi. Pul va narxlar ko‘rinmaydi.' };
+const DOES = { hall: 'Zal va buyurtmalarni ko‘radi, stolga buyurtma kiritadi, hisobni yopadi. Kassa, narx va hisobotlar yopiq.', cash: 'Hisoblarni yopadi, kassani sanaydi, kirim-chiqimni yozadi. Stolga buyurtma ham kirita oladi. Narx, hisobot va harakatlar tarixi yopiq.', kitchen: 'Faqat oshxona ekranini ko‘radi va taomni “tugadi” deb belgilaydi. Pul va narxlar ko‘rinmaydi.' };
 VIEWS.staff = {
-  name: 'Xodimlar', icon: 'staff', part: 3, who: ['owner'],
+  name: 'Xodimlar', icon: 'staff', part: 4, who: ['owner'],
   open() { loadTeam(); },
   draw() {
     paint(`<div class="head"><h1>Xodimlar</h1><p>Har biri o‘z kodi bilan kiradi. Sizning parolingizni hech kimga bermang.</p><button type="button" class="btn gold" data-person>Xodim qo‘shish</button></div>
-      ${!team ? `<p class="none">${esc(teamBad) || 'Yuklanmoqda…'}</p>` : !team.length ? `<div class="empty"><p>Hali xodim qo‘shilmagan. Ofitsiantga yoki oshpazga kod bersangiz, u telefonidan <b>${esc(location.host)}/admin</b> ga kiradi va faqat o‘z ishini ko‘radi.</p></div>`
+      ${!team ? `<p class="none">${esc(teamBad) || 'Yuklanmoqda…'}</p>` : !team.length ? `<div class="empty"><p>Hali xodim qo‘shilmagan. Ofitsiant, kassir yoki oshpazga kod bersangiz, u telefonidan <b>${esc(location.host)}/admin</b> ga kiradi va faqat o‘z ishini ko‘radi.</p></div>`
         : `<ul class="rows">${team.map(x => `<li class="g"><span class="nm"><b>${esc(x.n)}</b><span>${JOBS[x.r]}, ${dayName(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(x.at))}dan beri</span></span><button type="button" class="btn line small" data-person="${x.id}">Tahrirlash</button></li>`).join('')}</ul>`}`);
   },
 };
@@ -78,7 +78,7 @@ CLICK.person = el => {
   $('form').className = '';
   $('form').innerHTML = `<form novalidate data-form="person"><header><h2 id="form-name">${x ? esc(x.n) : 'Yangi xodim'}</h2><button type="button" class="x" data-shut aria-label="Yopish">×</button></header>
     <div class="body"><div class="fields"><label><span>Ismi</span><input name="who" maxlength="40" autocomplete="off" value="${esc(x?.n || '')}"></label>
-    <fieldset class="jobs"><legend>Vazifasi</legend>${['hall', 'kitchen'].map(k => `<label><input type="radio" name="job" value="${k}"${(x?.r || 'hall') === k ? ' checked' : ''}><span><b>${JOBS[k]}</b>${DOES[k]}</span></label>`).join('')}</fieldset></div></div>
+    <fieldset class="jobs"><legend>Vazifasi</legend>${['hall', 'cash', 'kitchen'].map(k => `<label><input type="radio" name="job" value="${k}"${(x?.r || 'hall') === k ? ' checked' : ''}><span><b>${JOBS[k]}</b>${DOES[k]}</span></label>`).join('')}</fieldset></div></div>
     <footer><p class="fault" role="alert"></p><button class="btn gold">${x ? 'Saqlash' : 'Qo‘shish va kod olish'}</button>${x ? '<button type="button" class="quiet" data-newcode>Yangi kod berish</button><button type="button" class="quiet" data-fire>Ro‘yxatdan olish</button>' : ''}</footer></form>`;
   edit.first = formNow();
   $('form').showModal();
@@ -114,7 +114,7 @@ CLICK.fire = async () => {
 
 /* ---------- Sozlamalar ---------- */
 VIEWS.settings = {
-  name: 'Sozlamalar', icon: 'gear', part: 3, who: ['owner'],
+  name: 'Sozlamalar', icon: 'gear', part: 4, who: ['owner'],
   draw() {
     if (['tb', 'sv'].some(id => $(id) && $(id).value !== $(id).defaultValue)) return; /* yozilayotgan raqam o‘chib ketmasin */
     paint(`<div class="head"><h1>Sozlamalar</h1></div>

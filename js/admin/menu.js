@@ -52,7 +52,7 @@ const drawDishes = () => {
   $('count').textContent = `Menyuda ${on.length} ta${sold ? `, ${sold} tasi tugagan` : ''}`;
   drawList();
 };
-VIEWS.dishes = { name: 'Taomlar', icon: 'dish', part: 2, who: ['owner', 'kitchen'], draw: drawDishes };
+VIEWS.dishes = { name: 'Taomlar', icon: 'dish', part: 3, who: ['owner', 'kitchen'], draw: drawDishes };
 
 const goods = x => ({ id: x.id, s: x.s, p: x.p, n: x.n, d: x.d, w: x.w, t: x.t, r: x.r, f: x.f });
 const saveItem = (x, change) => call('item', { item: { ...goods(x), ...change }, v: live['i' + x.id]?.v });
@@ -190,7 +190,7 @@ const drawGroups = () => {
       <button type="button" class="quiet" data-ge="b" data-parent="${c.id}">Ichki bo‘lim qo‘shish</button></section>`; }).join('')}
     ${off.length ? `<section class="lane"><h2>Olib tashlanganlar <small>${off.length}</small></h2><ul class="rows">${off.map(([w, x]) => `<li class="g"><span class="nm"><b>${esc(tell(x.n))}</b></span><button type="button" class="btn line small" data-gback="${w}" data-id="${x.id}">Menyuga qaytarish</button></li>`).join('')}</ul></section>` : ''}`);
 };
-VIEWS.groups = { name: 'Bo‘limlar', icon: 'group', part: 2, who: ['owner'], draw: drawGroups };
+VIEWS.groups = { name: 'Bo‘limlar', icon: 'group', part: 3, who: ['owner'], draw: drawGroups };
 const openGroup = (what, id, parent) => {
   const x = id && (what === 'c' ? menu.cats : subs()).find(g => g.id === id);
   edit = { group: what, id, parent };
