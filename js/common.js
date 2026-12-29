@@ -69,6 +69,7 @@ const TEXT = {
   table:       { uz: 'Stol raqami', ru: 'Номер стола', en: 'Table number' },
   tableN:      { uz: '{n}-stol', ru: 'Стол {n}', en: 'Table {n}' },
   tableBad:    { uz: 'Stol raqamini yozing, masalan 5.', ru: 'Введите номер стола, например 5.', en: 'Enter your table number, for example 5.' },
+  tableNo:     { uz: 'Bizda {n} ta stol bor. Stolingizdagi raqamni yozing.', ru: 'У нас {n} столов. Введите номер вашего стола.', en: 'We have {n} tables. Enter the number on your table.' },
   callWaiter:  { uz: 'Ofitsiantni chaqirish', ru: 'Позвать официанта', en: 'Call the waiter' },
   sendOrder:   { uz: 'Buyurtmani yuborish', ru: 'Отправить заказ', en: 'Send the order' },
   sending:     { uz: 'Yuborilmoqda…', ru: 'Отправляем…', en: 'Sending…' },
@@ -110,11 +111,13 @@ const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 const money = n => `${num(n)}\u00a0${t('som')}`;
 
 /* Menyu = data/menu.js + admin paneldagi o‘zgarishlar (api/live). Server javob bermasa, oxirgi eslab qolingani ishlatiladi */
+let RULES = {}; /* tb: stollar soni, sv: xizmat to‘lovi foizi. Admin panelning Sozlamalar bo‘limidan */
 const OWN = new Map(); /* admin paneldan yuklangan suratlar: taom raqami -> surat kaliti */
 if (window.GAVHAR && window.MENU) {
   let live = window.GAVHAR_LIVE;
   if (live) store.set('gavhar-live', JSON.stringify(live));
   else try { live = JSON.parse(store.get('gavhar-live') || '{}'); } catch { live = {}; }
+  RULES = { tb: live.tb, sv: live.sv };
   window.GAVHAR_BASE = window.GAVHAR;
   window.GAVHAR = window.MENU.open(window.GAVHAR, live);
   window.GAVHAR.items.forEach(x => { if (x.f) OWN.set(x.id, x.f); });

@@ -1,13 +1,24 @@
-/* Gavhar: admin panel serveri. Vercel sozlamalarida ADMIN_PASSWORD (kamida 8 belgi) va ulangan baza kerak. */
+/* Gavhar: admin panel serveri. Vercel sozlamalarida ADMIN_PASSWORD (kamida 8 belgi) va ulangan baza kerak.
+   ADMIN_PASSWORD bilan boshqaruvchi kiradi, xodimlar esa paneldan berilgan o‘z kodi bilan. Kim nima qila olishi CAN jadvalida. */
 const crypto = require('crypto');
 const store = require('./_lib/store.js');
 const telegram = require('./_lib/telegram.js');
 const menu = require('./_lib/menu.js');
+const book = require('./_lib/orders.js');
+const sums = require('../js/sums.js');
 
 const { KEY, run } = store;
-const COOKIE = 'gavhar_admin', DAYS = 30, SEEN = 180;     /* SEEN: panel oxirgi marta ko‘ringandan keyin necha soniya "ochiq" hisoblanadi */
+const COOKIE = 'gavhar_admin', DAYS = 30, SEEN = 300;     /* SEEN: panel oxirgi marta ko‘ringandan keyin necha soniya "ochiq" hisoblanadi */
 const TRIES = 10, TRIES_ALL = 300, PAUSE = 900;          /* 15 daqiqada noto‘g‘ri parollar: bitta manzildan va jami */
 const PHOTO_KEEP = 86400, PHOTO_MAX = 2_000_000;
+const FIRST = '2026-12-01';                              /* bundan oldin saytdan buyurtma olinmagan */
+const STAFF_MAX = 60;
+
+const CAN = {
+  owner: null,                                           /* hammasi */
+  hall: ['menu', 'orders', 'status', 'add', 'bill', 'beat'],
+  kitchen: ['menu', 'orders', 'status', 'flag', 'beat'],
+};
 
 class Bad extends Error { constructor(code, error) { super(error); this.code = code; } }
 const need = (ok, error, code = 400) => { if (!ok) throw new Bad(code, error); };
@@ -17,12 +28,24 @@ const password = () => (process.env.ADMIN_PASSWORD || '').trim();
 const secret = () => crypto.createHash('sha256').update(`gavhar|${password()}|${store.token()}`).digest();
 const sign = text => crypto.createHmac('sha256', secret()).update(text).digest('base64url');
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
-const makeToken = () => { const head = `${Date.now() + DAYS * 864e5}.${crypto.randomBytes(9).toString('base64url')}`; return `${head}.${sign(head)}`; };
-function inside(req) {
-  if (password().length < 8) return false;
-  const raw = (req.headers.cookie || '').split(';').map(c => c.trim()).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
-  const [until, salt, mark] = (raw || '').split('.');
-  return Boolean(mark) && same(mark, sign(`${until}.${salt}`)) && Number(until) > Date.now();
+const makeToken = (...who) => { const head = [Date.now() + DAYS * 864e5, crypto.randomBytes(9).toString('base64url'), ...who].join('.'); return `${head}.${sign(head)}`; };
+
+/* Xodimlar: { id, n: ismi, r: vazifasi, h: kodining izi, v: kod yangilansa almashadi, at }. Kodning o‘zi hech qayerda saqlanmaydi */
+const mark = code => crypto.createHmac('sha256', `gavhar-staff|${store.token()}`).update(String(code).toLowerCase().replace(/[^a-z0-9]/g, '')).digest('base64url');
+let team = { at: 0, list: {} };
+const readTeam = async (old = 0) => {
+  if (Date.now() - team.at >= old) team = { list: store.table((await run([['HGETALL', KEY.staff]]))[0]), at: Date.now() };
+  return team.list;
+};
+/* Kirgan odam: { role, n } yoki null. Xodim ro‘yxatdan olinsa yoki kodi yangilansa, ko‘pi bilan bir daqiqada chiqib qoladi */
+async function person(req) {
+  if (password().length < 8) return null;
+  const raw = (req.headers.cookie || '').split(';').map(c => c.trim()).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1) || '';
+  const cut = raw.lastIndexOf('.'), head = raw.slice(0, Math.max(cut, 0)), [until, , id, v] = head.split('.');
+  if (!head || !same(raw.slice(cut + 1), sign(head)) || !(Number(until) > Date.now())) return null;
+  if (id === undefined) return { role: 'owner', n: 'Boshqaruvchi' };
+  const x = store.ready() && (await readTeam(60000))[id];
+  return x && x.v === v && Object.hasOwn(CAN, x.r) ? { role: x.r, n: x.n } : null;
 }
 const setCookie = (res, value, age) => res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=/api/admin; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`);
 const setup = () => ({ password: !password() ? 'none' : password().length < 8 ? 'short' : 'ok', store: store.ready(), telegram: telegram.ready() });
@@ -33,17 +56,23 @@ async function login(body, req, res) {
   /* Urinish parol tekshirilishidan oldin sanaladi */
   const [mine, , all] = await run([['INCR', KEY.tries(ip)], ['EXPIRE', KEY.tries(ip), PAUSE, 'NX'], ['INCR', KEY.tries('*')], ['EXPIRE', KEY.tries('*'), PAUSE, 'NX']]);
   need(mine <= TRIES && all <= TRIES_ALL, 'often', 429);
-  need(same(String(body.password || '').trim(), password()), 'password', 401);
+  const word = String(body.password || '').trim();
+  let x = null;
+  if (!same(word, password())) {
+    const h = mark(word);
+    x = Object.values(await readTeam()).find(y => same(y.h, h));
+    need(x, 'password', 401);
+  }
   await run([['DEL', KEY.tries(ip)]]);
-  setCookie(res, makeToken(), DAYS * 86400);
-  return {};
+  setCookie(res, x ? makeToken(x.id, x.v) : makeToken(), DAYS * 86400);
+  return x ? { role: x.r, name: x.n } : { role: 'owner', name: 'Boshqaruvchi' };
 }
 
 /* ---------- Menyu ---------- */
 const readMenu = async () => { const live = store.table((await run([['HGETALL', KEY.menu]]))[0]); return { live, all: menu.full(menu.base, live) }; };
 /* {kalit: qiymat} yozadi, null bo‘lsa o‘chiradi. Javobni panel o‘zidagi nusxaga qo‘yadi */
 async function save(fields, more = []) {
-  await run([...Object.entries(fields).map(([k, v]) => v === null ? ['HDEL', KEY.menu, k] : ['HSET', KEY.menu, k, JSON.stringify(v)]), ...more], true);
+  await run([...Object.entries(fields).map(([k, v]) => v === null ? ['HDEL', KEY.menu, k] : ['HSET', KEY.menu, k, JSON.stringify(v)]), ['INCR', KEY.mrev], ...more], true);
   return { set: fields };
 }
 const line = (v, max) => { const s = String(v ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim(); need(s.length <= max, 'long'); return s; };
@@ -84,7 +113,8 @@ async function saveItem({ item, v }) {
 }
 
 /* Tugagan (o), olib tashlangan (x), bo‘limni olib tashlash (cx, bx) */
-async function flag({ what, id, on }) {
+async function flag({ what, id, on }, who) {
+  need(who.role === 'owner' || what === 'o', 'role', 403);
   need(['o', 'x', 'cx', 'bx'].includes(what) && Number.isInteger(id), 'flag');
   const { all } = await readMenu();
   const list = what === 'cx' ? all.cats : what === 'bx' ? all.cats.flatMap(c => c.subs) : all.items;
@@ -132,34 +162,148 @@ async function savePhoto({ big, small }) {
   return { key };
 }
 
+/* Stollar soni (tb) va xizmat foizi (sv): mehmon sahifasi ham shularni o‘qiydi */
+const saveSettings = ({ tb, sv }) => save({ tb: whole(tb, 1, 300, 'tables'), sv: whole(sv, 0, 30, 'service') || null });
+
 /* ---------- Buyurtmalar ---------- */
-let rev = { n: 0, at: 0 }, seenAt = 0;
-async function orders({ day, known, watch }) {
-  need(/^\d{4}-\d\d-\d\d$/.test(day || store.day()), 'day');
-  const date = day || store.day(), now = Date.now();
-  const todo = [];
-  if (now - rev.at > 3000) todo.push(['GET', KEY.rev]);
-  /* Panel ochiq turganini bildiradi: shu belgi bo‘lsagina mehmon buyurtmasi qabul qilinadi */
-  if (watch && now - seenAt > 60000) todo.push(['SET', KEY.seen, '1', 'EX', SEEN]);
-  if (todo.length) {
-    const out = await run(todo);
-    if (todo[0][0] === 'GET') rev = { n: Number(out[0]) || 0, at: now };
-    if (todo.at(-1)[0] === 'SET') seenAt = now;
+const DAY = /^\d{4}-\d\d-\d\d$/;
+let last = { known: '' }, seenAt = 0;                    /* bugungi ro‘yxatning oxirgi o‘qilgani: ekranlar shuni bo‘lishadi */
+
+const keep = (date, rev, flat) => {
+  const today = store.day(), out = { known: store.stamp('o', rev || 0, today), day: date, today, orders: book.listOf(store.table(flat)) };
+  if (date === today) last = out;
+  return out;
+};
+/* Oshxonaga pul va chaqiruvlar bormaydi */
+const view = (out, who) => who.role !== 'kitchen' ? out : { ...out, orders: out.orders.filter(o => o.k === 'order').map(({ sum, s, ...o }) => ({ ...o, i: o.i.map(r => [r[0], r[1], 0, r[3]]) })) };
+const dayOf = (day, who) => {
+  const date = day || store.day();
+  need(DAY.test(date), 'day');
+  need(who.role === 'owner' || date === store.day(), 'role', 403);
+  return date;
+};
+
+/* want: ekran api/pulse’dan olgan belgi. Shu holat xotirada bo‘lsa, bazaga bormaymiz */
+async function orders({ day, known, want }, who) {
+  const date = dayOf(day, who), today = date === store.day();
+  if (today && want && last.known === want && last.day === date) return want === known ? { known, same: true } : view(last, who);
+  const [rev, flat] = await run([['GET', KEY.rev], ['HGETALL', KEY.orders(date)]], true);
+  const out = keep(date, rev, flat);
+  return today && out.known === known ? { known, same: true } : view(out, who);
+}
+/* Yozadi va shu zahoti yangi ro‘yxatni qaytaradi */
+async function write(date, todo, who) {
+  const old = date !== store.day() ? [['HDEL', KEY.sums, date]] : [];
+  const out = await run([...todo, ...old, ['INCR', KEY.rev], ['HGETALL', KEY.orders(date)]], true);
+  return view(keep(date, out.at(-2), out.at(-1)), who);
+}
+/* Panel ochiq turganini bildiradi: Telegram ishlamay qolsa, mehmon buyurtmasi shu belgiga qarab qabul qilinadi */
+async function beat() {
+  if (Date.now() - seenAt > 100000) { await run([['SET', KEY.seen, '1', 'EX', SEEN]]); seenAt = Date.now(); }
+  return {};
+}
+
+const STEPS = { owner: ['new', 'ok', 'ready', 'done', 'no'], hall: ['new', 'ok', 'ready', 'done', 'no'], kitchen: ['new', 'ok', 'ready'] };
+async function setStatus({ day, key, st }, who) {
+  const date = dayOf(day, who), list = KEY.orders(date);
+  need(book.CODE.test(String(key)) && STEPS[who.role].includes(st), 'status');
+  const [[raw, was, closed, ready]] = await run([['HMGET', list, key, `st:${key}`, `cl:${key}`, `rd:${key}`]]);
+  need(raw, 'gone', 404);
+  need(!closed, 'closed', 409);
+  if (who.role === 'kitchen') need(JSON.parse(raw).k === 'order' && !['"done"', '"no"'].includes(was), 'closed', 409);
+  const set = [`st:${key}`, JSON.stringify(st)], drop = [];
+  if (st === 'ready') set.push(`rd:${key}`, Date.now()); else if (ready && ['new', 'ok'].includes(st)) drop.push(`rd:${key}`);
+  if (st === 'no') set.push(`no:${key}`, JSON.stringify([Date.now(), who.n])); else if (was === '"no"') drop.push(`no:${key}`);
+  return write(date, [['HSET', list, ...set], ...(drop.length ? [['HDEL', list, ...drop]] : [])], who);
+}
+
+/* Ofitsiant yoki boshqaruvchi kiritgan buyurtma */
+async function addOrder({ t, items, sum, m, key }, who) {
+  need(book.TABLE.test(String(t)) && book.CODE.test(String(key)), 'order');
+  const live = store.table((await run([['HGETALL', KEY.menu]]))[0]);
+  need(!live.tb || Number(t) <= live.tb, 'table');
+  const want = book.rowsOf(items, new Map(menu.open(menu.base, live).items.map(x => [x.id, x])));
+  need(want, 'order');
+  need(!want.changed && sum === want.sum, 'changed', 409);
+  need(!want.big, 'big', 413);
+  const note = line(m, 200), o = { k: 'order', t: String(t), i: want.rows, sum: want.sum, s: live.sv || 0, at: Date.now(), w: who.n, ...(note ? { m: note } : {}) };
+  if (await book.add(key, o) && telegram.ready() && await telegram.send(book.compose(o, key)))
+    await run([['HSET', KEY.orders(store.day(o.at)), `tg:${key}`, '1'], ['INCR', KEY.rev]], true);
+  return orders({}, who);
+}
+
+/* Stol hisobi: keys dagi buyurtmalar yopiladi (on) yoki qayta ochiladi. Ekranda ko‘rinmagan yangi buyurtma yopilib ketmaydi */
+async function bill({ day, keys, on }, who) {
+  const date = dayOf(day, who), list = KEY.orders(date);
+  need(Array.isArray(keys) && keys.length && keys.length <= 200 && keys.every(k => book.CODE.test(String(k))), 'order');
+  const all = store.table((await run([['HGETALL', list]]))[0]), set = [], drop = [];
+  for (const k of new Set(keys)) {
+    need(all[k], 'gone', 404);
+    const st = all[`st:${k}`] || 'new', closed = all[`cl:${k}`];
+    if (on && !closed && st !== 'no') { set.push(`st:${k}`, '"done"'); if (all[k].k === 'order') set.push(`cl:${k}`, JSON.stringify([Date.now(), st, who.n])); }
+    if (!on && closed) { set.push(`st:${k}`, JSON.stringify(closed[1])); drop.push(`cl:${k}`); }
   }
-  const stamp = `${date}:${rev.n}`;
-  if (known === stamp) return { known, same: true };
-  const all = store.table((await run([['HGETALL', KEY.orders(date)]]))[0]);
-  const list = Object.keys(all).filter(k => !k.includes(':')).map(k => ({ key: k, ...all[k], st: all['st:' + k] || 'new', tg: all['tg:' + k] ? 1 : 0 })).sort((a, b) => b.at - a.at);
-  return { known: stamp, day: date, today: store.day(), orders: list };
+  if (!set.length) return orders({ day: date }, who);
+  return write(date, [['HSET', list, ...set], ...(drop.length ? [['HDEL', list, ...drop]] : [])], who);
 }
-async function setStatus({ day, key, st }) {
-  need(/^\d{4}-\d\d-\d\d$/.test(day) && /^[a-z0-9]{8,24}$/.test(key) && ['new', 'ok', 'done', 'no'].includes(st), 'status');
-  const [there] = await run([['HEXISTS', KEY.orders(day), key]]);
-  need(there, 'gone', 404);
-  await run([['HSET', KEY.orders(day), 'st:' + key, JSON.stringify(st)], ['INCR', KEY.rev]], true);
-  rev.at = 0;
-  return orders({ day });
+
+/* ---------- Hisobot ---------- */
+const shift = (day, by) => new Date(Date.parse(day + 'T00:00:00Z') + by * 864e5).toISOString().slice(0, 10);
+const count = flat => sums.day(book.listOf(store.table(flat)));
+/* Tugagan kunlar hisobi bir marta sanaladi va gavhar:sums da turadi */
+async function pastDays(days) {
+  const out = {}, miss = [];
+  for (let i = 0; i < days.length; i += 60) {
+    const part = days.slice(i, i + 60), [rows] = await run([['HMGET', KEY.sums, ...part]]);
+    part.forEach((d, k) => { if (rows[k]) out[d] = JSON.parse(rows[k]); else miss.push(d); });
+  }
+  for (let i = 0; i < miss.length; i += 60) {
+    const part = miss.slice(i, i + 60), rows = await run(part.map(d => ['HGETALL', KEY.orders(d)]));
+    part.forEach((d, k) => { out[d] = count(rows[k]); });
+    await run([['HSET', KEY.sums, ...part.flatMap(d => [d, JSON.stringify(out[d])])]]);
+  }
+  return out;
 }
+/* from..to davri va undan oldingi xuddi shuncha kun. Davr bugun bilan tugasa, oldingisining oxirgi kuni ham shu soatgacha olinadi */
+async function report({ from, to }) {
+  const today = store.day();
+  need(DAY.test(from) && DAY.test(to) && from <= to && to <= today && shift(from, 366) > to, 'day');
+  const days = []; for (let d = from; d <= to; d = shift(d, 1)) days.push(d);
+  const n = days.length, before = days.map(d => shift(d, -n)), half = to === today ? before.at(-1) : '';
+  const [past, [now, cut]] = await Promise.all([
+    pastDays([...before, ...days].filter(d => d >= FIRST && d !== today && d !== half)),
+    half ? run([['HGETALL', KEY.orders(today)], ['HGETALL', KEY.orders(half)]]) : [],
+  ]);
+  if (half) {
+    past[today] = count(now);
+    const until = Date.now() - n * 864e5;
+    past[half] = sums.day(book.listOf(store.table(cut)).filter(o => o.at <= until));
+  }
+  const of = d => past[d] || sums.blank(), was = sums.merge(before.map(of));
+  return { from, to, today, days: days.map(d => [d, of(d).n, of(d).sum]), now: sums.merge(days.map(of)), was: before.at(-1) < FIRST ? null : { n: was.n, sum: was.sum, no: was.no } };
+}
+
+/* ---------- Xodimlar ---------- */
+const newCode = () => { const pick = (from, n) => Array.from({ length: n }, () => from[crypto.randomInt(from.length)]).join(''); return `${pick('abcdefghjkmnpqrstuvwxyz', 4)}-${pick('23456789', 4)}`; };
+const staff = async () => ({ staff: Object.values(await readTeam()).map(({ id, n, r, at }) => ({ id, n, r, at })).sort((a, b) => a.at - b.at) });
+/* Yangi xodim yoki code = true bo‘lsa, yangi kod qaytadi: u faqat shu javobda ko‘rinadi */
+async function saveStaff({ id, n, r, code }) {
+  const list = await readTeam(), old = id === undefined ? null : list[id];
+  need(id === undefined || old, 'gone', 404);
+  need(old || Object.keys(list).length < STAFF_MAX, 'staff');
+  const name = line(n, 40);
+  need(name, 'person');
+  need(r !== 'owner' && Object.hasOwn(CAN, r), 'job');
+  const word = old && !code ? null : newCode();
+  const x = { id: old ? old.id : String(await newId()), n: name, r, h: word ? mark(word) : old.h, v: word ? crypto.randomBytes(5).toString('hex') : old.v, at: old ? old.at : Date.now() };
+  await run([['HSET', KEY.staff, x.id, JSON.stringify(x)]]);
+  return { ...await staff(), ...(word ? { code: word, name } : {}) };
+}
+async function dropStaff({ id }) {
+  await run([['HDEL', KEY.staff, String(id)]]);
+  return staff();
+}
+
 async function testTelegram() {
   need(telegram.ready(), 'tg-off');
   const why = await telegram.send('✅ Gavhar: sinov xabari. Saytdagi buyurtmalar shu guruhga keladi.');
@@ -167,13 +311,16 @@ async function testTelegram() {
   return {};
 }
 
-const WORK = { menu: async () => ({ live: (await readMenu()).live }), item: saveItem, flag, group: saveGroup, order: saveOrder, photo: savePhoto, orders, status: setStatus, telegram: testTelegram };
+const WORK = {
+  menu: async () => ({ live: (await readMenu()).live }), item: saveItem, flag, group: saveGroup, order: saveOrder, photo: savePhoto, settings: saveSettings,
+  orders, status: setStatus, add: addOrder, bill, beat, report, staff, 'staff-save': saveStaff, 'staff-drop': dropStaff, telegram: testTelegram,
+};
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const reply = (code, data) => res.status(code).json({ ok: code === 200, ...data });
   try {
-    if (req.method === 'GET') return reply(200, { in: inside(req), setup: setup() });
+    if (req.method === 'GET') { const who = await person(req); return reply(200, { in: Boolean(who), role: who?.role, name: who?.n, setup: setup() }); }
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); throw new Bad(405, 'method'); }
     need(/^application\/json/i.test(req.headers['content-type'] || ''), 'type', 415);
     /* Boshqa saytdan yuborilgan so‘rov qabul qilinmaydi */
@@ -184,10 +331,12 @@ module.exports = async (req, res) => {
     need(body && typeof body === 'object', 'json');
     if (body.do === 'login') return reply(200, await login(body, req, res));
     if (body.do === 'logout') { setCookie(res, '', 0); return reply(200, {}); }
-    need(inside(req), 'login', 401);
+    const who = await person(req);
+    need(who, 'login', 401);
     need(store.ready(), 'setup', 503);
     need(Object.hasOwn(WORK, body.do), 'do');
-    return reply(200, await WORK[body.do](body));
+    need(!CAN[who.role] || CAN[who.role].includes(body.do), 'role', 403);
+    return reply(200, await WORK[body.do](body, who));
   } catch (e) {
     if (e instanceof Bad) return reply(e.code, { error: e.message });
     console.error(e.message);

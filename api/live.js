@@ -5,7 +5,7 @@ let last = null;
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30');
   if (!store.ready()) return res.status(200).send('/* admin panel bazasi hali ulanmagan */');
   try {
     last = store.table((await store.run([['HGETALL', store.KEY.menu]]))[0]);

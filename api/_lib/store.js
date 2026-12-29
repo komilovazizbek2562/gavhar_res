@@ -1,5 +1,6 @@
 /* Baza: Upstash Redis (Vercel > Storage). REST orqali ishlaydi, kutubxona kerak emas.
    Baza loyihaga ulanganda Vercel manzil va kalitni o‘zi qo‘yadi. */
+const crypto = require('crypto');
 const pick = end => {
   const name = Object.keys(process.env).find(k => k.endsWith(end) && process.env[k]);
   return name ? process.env[name].trim() : '';
@@ -29,6 +30,13 @@ const table = flat => {
 };
 
 const day = (at = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(at);
-const KEY = { menu: 'gavhar:menu', rev: 'gavhar:rev', seen: 'gavhar:seen', seq: 'gavhar:seq', orders: d => `gavhar:orders:${d}`, photo: (k, s) => `gavhar:photo:${k}:${s}`, tries: ip => `gavhar:try:${ip}` };
+const KEEP = 60 * 60 * 24 * 400;                         /* buyurtmalar tarixi: bir yildan ko‘proq */
+const KEY = {
+  menu: 'gavhar:menu', seq: 'gavhar:seq', staff: 'gavhar:staff', sums: 'gavhar:sums', seen: 'gavhar:seen',
+  rev: 'gavhar:rev', mrev: 'gavhar:mrev',               /* buyurtmalar va menyu necha marta o‘zgargani */
+  orders: d => `gavhar:orders:${d}`, photo: (k, s) => `gavhar:photo:${k}:${s}`, tries: ip => `gavhar:try:${ip}`,
+};
+/* Ekranlar o‘zgarish bor-yo‘qligini shu belgidan biladi. Undan buyurtmalar sonini bilib bo‘lmaydi */
+const stamp = (...parts) => crypto.createHash('sha256').update([token(), ...parts].join('|')).digest('base64url').slice(0, 10);
 
-module.exports = { ready, run, table, day, KEY, token };
+module.exports = { ready, run, table, day, stamp, KEEP, KEY, token };

@@ -10,8 +10,8 @@
   const PACKED = new Set([35, 36, 37, 38]); /* zavod ichimliklari va shokoladlar */
   const EMPTY = '<span class="none"><img src="images/brand/logo-mini.png" alt=""></span>';
 
-  /* ?service=15 bo‘lsa, savatda xizmat to‘lovi hisoblanadi (eski saytdagidek) */
-  const service = Math.min(Math.max(parseFloat(params.get('service')) || 0, 0), 100);
+  /* Xizmat to‘lovi: admin panelda yozilgani, u bo‘lmasa manzildagi ?service=15 (eski saytdagidek) */
+  const service = RULES.sv ?? Math.min(Math.max(parseFloat(params.get('service')) || 0, 0), 100);
 
   let cat = cats.find(c => c.id === +params.get('category_id')) || catOf.get(+params.get('subcategory_id')) || cats[0];
   let query = params.get('search') || '';
@@ -122,9 +122,9 @@
       <button type="button" class="choice" data-step="order"><b>${t('noWaiter')}</b>${t('noHint')}</button>${back}`;
     if (step === 'waiter' || step === 'order') return `<form novalidate>
       <label for="table">${t('table')}</label>
-      <input id="table" name="table" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(table)}"${fault === 'tableBad' ? ' aria-invalid="true"' : ''}${fault ? ' aria-describedby="fault"' : ''}${busy ? ' readonly' : ''}>
+      <input id="table" name="table" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(table)}"${fault.startsWith('table') ? ' aria-invalid="true"' : ''}${fault ? ' aria-describedby="fault"' : ''}${busy ? ' readonly' : ''}>
       <button class="btn gold"${busy ? ' disabled' : ''}>${t(busy ? 'sending' : step === 'order' ? 'sendOrder' : 'callWaiter')}</button>
-      ${fault ? `<p class="fault" id="fault" role="alert">${t(fault)}</p>${fault === 'sendOld' ? `<button type="button" class="btn line" data-reload>${t('refresh')}</button>` : ''}` : ''}</form>${back}`;
+      ${fault ? `<p class="fault" id="fault" role="alert">${t(fault).replace('{n}', RULES.tb)}</p>${fault === 'sendOld' ? `<button type="button" class="btn line" data-reload>${t('refresh')}</button>` : ''}` : ''}</form>${back}`;
     if (step === 'called') return `<div class="told" role="status"><h3 tabindex="-1">${t('waiterSent')}</h3><p>${tableName(done.table)}. ${t('waiterShow')}</p></div>
       <button type="button" class="btn line" data-close>${t('toMenu')}</button>`;
     return `<button type="button" class="btn gold" data-step="ask">${t('order')}</button><button type="button" class="quiet" data-wipe>${t('clearCart')}</button>`;
@@ -141,7 +141,8 @@
   };
   const send = async () => {
     if (busy) return;
-    if (!TABLE.test(table)) { fault = 'tableBad'; drawCart(); $('table').focus(); return; }
+    fault = !TABLE.test(table) ? 'tableBad' : RULES.tb && +table > RULES.tb ? 'tableNo' : '';
+    if (fault) { drawCart(); $('table').focus(); return; }
     const kind = step, body = JSON.stringify({ kind, table, service, sum: sum(), items: [...cart] });
     /* Javob kelmay qayta yuborilsa raqam o‘zgarmaydi: server bitta buyurtmani ikki marta qabul qilmaydi */
     if (ticket.body !== body) ticket = { body, key: Date.now().toString(36) + String(Math.floor(Math.random() * 1e4)).padStart(4, '0') };
@@ -151,7 +152,7 @@
     try {
       const r = await fetch('api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...JSON.parse(body), key: ticket.key }), signal: stop.signal });
       const answer = await r.json().catch(() => null);
-      if (!answer?.ok) fault = { setup: 'sendOff', big: 'sendBig', changed: 'sendOld' }[answer?.error] || 'sendFail';
+      if (!answer?.ok) fault = { setup: 'sendOff', big: 'sendBig', changed: 'sendOld', table: RULES.tb ? 'tableNo' : 'tableBad' }[answer?.error] || 'sendFail';
     } catch { fault = 'sendFail'; }
     clearTimeout(timer);
     busy = false;
