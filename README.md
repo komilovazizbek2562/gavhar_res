@@ -1,6 +1,6 @@
 # Gavhar restorani: sayt, Telegram bot va boshqaruv paneli
 
-Urganchdagi Gavhar restorani uchun bitta tizim. Mehmon saytda yoki Telegram botda buyurtma beradi, xodimlar uni guruhda yoki panelda qabul qiladi, boshqaruvchi menyu, kassa va hisobotlarni yuritadi.
+Urganchdagi Gavhar restorani uchun bitta tizim. Mehmon saytda yoki Telegram botda buyurtma beradi, xodimlar uni guruhda yoki panelda qabul qiladi, boshqaruvchi menyu, kassa, chek va hisobotlarni yuritadi.
 
 - Sayt: https://gavhar-res.vercel.app
 - Menyu: https://gavhar-res.vercel.app/menu.html
@@ -12,7 +12,7 @@ Urganchdagi Gavhar restorani uchun bitta tizim. Mehmon saytda yoki Telegram botd
 |---|---|---|
 | Landing | `index.html`, `js/home.js`, `css/home.css` | Restoran haqida, uch tilda, xarita, bot havolasi |
 | Menyu va savat | `menu.html`, `js/menu.js`, `css/menu.css` | 436 taom, qidiruv, savat, stoldan buyurtma |
-| Panel | `admin.html`, `js/admin/*`, `css/admin.css` | Zal, oshxona, buyurtma, kassa, menyu, hisobot, xodimlar |
+| Panel | `admin.html`, `js/admin/*`, `css/admin.css` | Zal, oshxona, buyurtma, kassa, chek, menyu, hisobot, xodimlar |
 | Server | `api/*.js` | Vercel Functions, Node.js |
 | Umumiy qoidalar | `api/_lib/*`, `js/merge.js`, `js/sums.js` | Sayt, bot va panel bir xil hisoblashi uchun |
 
@@ -51,7 +51,7 @@ Xatolar bir xil shaklda qaytadi: `{ "ok": false, "error": "changed" }`. HTTP kod
 | `gavhar:photo:<kalit>` | matn | Yuklangan suratlar |
 | `gavhar:try:<manzil>` | son | Parol va buyurtma urinishlari, 10–15 daqiqa |
 
-Buyurtma `HSETNX` bilan yoziladi: tugma ikki marta bosilsa ham bitta buyurtma bo‘ladi. Bog‘liq yozuvlar `MULTI/EXEC` ichida: yo hammasi yoziladi, yo hech biri.
+Buyurtma `HSETNX` bilan yoziladi: tugma ikki marta bosilsa ham bitta buyurtma bo‘ladi. Naqd pul hisobga yetmasa, hisob yopilmaydi: buni panel ham, server ham tekshiradi. Bog‘liq yozuvlar `MULTI/EXEC` ichida: yo hammasi yoziladi, yo hech biri.
 
 ## Telegram bot
 

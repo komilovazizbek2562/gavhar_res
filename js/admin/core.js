@@ -187,15 +187,17 @@ addEventListener('popstate', () => { if (!$('app').hidden) show(location.hash.sl
 
 /* ---------- Umumiy oynalar ---------- */
 let gone;
-const toast = (text, undo, bad) => {
+/* undo: “Qaytarish” tugmasi, more: yana bitta tugma [yozuvi, ishi] */
+const toast = (text, undo, bad, more) => {
   clearTimeout(gone);
   const box = $('toast');
   /* Ochiq oyna ustida ham ko‘rinsin */
   (document.querySelector('dialog[open]:not(#ask)') || document.body).append(box);
   box.hidden = false;
   box.className = bad ? 'bad' : '';
-  box.innerHTML = `<p>${esc(text)}</p>${undo ? '<button type="button">Qaytarish</button>' : ''}`;
-  if (undo) box.querySelector('button').onclick = () => { box.hidden = true; undo(); };
+  box.innerHTML = `<p>${esc(text)}</p>${undo ? '<button type="button">Qaytarish</button>' : ''}${more ? `<button type="button">${more[0]}</button>` : ''}`;
+  const jobs = [undo, more?.[1]].filter(Boolean);
+  box.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { box.hidden = true; jobs[i](); }; });
   gone = setTimeout(() => { box.hidden = true; }, undo || bad ? 9000 : 4000);
 };
 document.addEventListener('close', e => { if (e.target.contains($('toast'))) document.body.append($('toast')); }, true);

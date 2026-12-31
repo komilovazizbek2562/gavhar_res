@@ -166,6 +166,7 @@ dialog > footer, dialog form > footer { display: flex; flex-wrap: wrap; align-it
 #sheet h2 { font-size: 34px; }
 #sheet .body { gap: 14px; }
 #sheet footer .btn { flex: 1; padding: 0 14px; }
+@media (min-width: 560px) { #sheet footer .btn { flex: 1 0 auto; white-space: nowrap; } }
 .slip { padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 12px; }
 .slip.ready { border: 1.5px solid var(--gold); background: var(--emerald); }
 .slip.call { border: 1.5px solid var(--cream); }
@@ -314,6 +315,26 @@ dialog > footer, dialog form > footer { display: flex; flex-wrap: wrap; align-it
 .codes span > * { display: flex; align-items: center; min-height: 44px; color: var(--soft); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 5px; }
 .codes span > :hover { color: #fff; }
 #paper { display: none; }
+
+/* Chek: ekranda ham, qog‘ozda ham shu ko‘rinish. Chek printeri faqat qora bosadi, shuning uchun rang yo‘q */
+#form.slipbox { width: min(420px, calc(100vw - 24px)); }
+.slipbox .body { justify-content: center; background: #011c13; }
+.slipbox footer .btn { flex: 1; padding: 0 14px; white-space: nowrap; }
+#form.slipbox .spans button { padding: 0 11px; }
+.check { width: 80mm; padding: 5mm 4mm; background: #fff; color: #000; font: 500 9.5pt/1.35 Onest, Arial, sans-serif; font-variant-numeric: tabular-nums; text-align: left; }
+.check.w58 { width: 58mm; padding: 4mm 5mm; font-size: 8.5pt; }
+.check .top, .check .end { text-align: center; }
+.check strong { display: block; font: 500 21pt/1.1 "STIX Two Text", Georgia, serif; letter-spacing: .03em; }
+.check .part { margin-top: 3mm; padding-top: 2.5mm; border-top: 1px dashed #000; }
+.check .ln { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+.check .ln b { flex: none; font-weight: 600; white-space: nowrap; }
+.check .dish { overflow-wrap: anywhere; font-weight: 600; }
+.check .dish:not(:first-child) { margin-top: 1.5mm; }
+.check .dish + .ln b { font-weight: 500; }
+.check .all { margin: 1mm 0; font-size: 1.45em; }
+.check .all span { font-weight: 600; }
+.check .end { margin-top: 3mm; padding-top: 2.5mm; border-top: 1px dashed #000; font-weight: 600; }
+.check small { display: block; margin-top: 1mm; font-size: .85em; font-weight: 500; }
 
 /* Xodimlar va sozlamalar */
 .empty { max-width: 640px; padding: 22px 24px; border-radius: 14px; background: var(--deep); }
@@ -499,9 +520,10 @@ fieldset label { display: grid; grid-template-columns: 92px minmax(0, 1fr); alig
 @media (max-width: 350px) { .when .spans button { padding: 0 2px; font-size: 15px; } #dock button { font-size: 11px; } }
 @media (max-width: 420px) { .nowbox ul { grid-template-columns: minmax(0, 1fr); } .nowbox button { min-height: 58px; } }
 
-/* QR kartalarni qog‘ozga chiqarish */
+/* QR kartalar va chekni qog‘ozga chiqarish. Chekning varaq o‘lchami js/admin/check.js da */
 @page { size: A4; margin: 8mm; }
 @media print {
+  :root { color-scheme: light; } /* aks holda varaq chetlari qora bo‘yaladi */
   html, body { background: #fff; min-height: 0; }
   body > *:not(#paper) { display: none !important; }
   #paper { display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

@@ -61,11 +61,11 @@ SUBMIT.pay = async () => {
   if (!p) return fail('pay', 'card');
   busy(true);
   try {
-    keepDay(await call(job.id ? 'repay' : 'bill', job.id ? { id: job.id, p, day } : { keys: job.keys, on: true, sum: job.sum, p, day }));
+    keepDay(await call(job.id ? 'repay' : 'bill', job.id ? { id: job.id, p, day } : { keys: job.keys, on: true, sum: job.sum, p, gave: job.how === 'cash' ? digits(field('gave').value) || undefined : undefined, day }));
     busy(false); $('form').close(); if ($('sheet').open) $('sheet').close();
     draw();
     const more = !job.id && !day && openBills(feed).some(b => b.t === job.t) ? ' Shu orada qo‘shilgan buyurtma stolda ochiq qoldi.' : '';
-    toast(job.id ? `${job.t}-stol: to‘lov turi endi ${low(p)}.` : `${job.t}-stol hisobi yopildi: ${money(job.sum)}, ${low(p)}.${more}`, job.id ? null : () => reopen(job.keys, job.t, day));
+    toast(job.id ? `${job.t}-stol: to‘lov turi endi ${low(p)}.` : `${job.t}-stol hisobi yopildi: ${money(job.sum)}, ${low(p)}.${more}`, job.id ? null : () => reopen(job.keys, job.t, day), false, job.id ? null : ['Chek', () => openCheck(billOf(job.keys.find(billOf)))]);
   } catch (e) {
     if ($('app').hidden) return;
     busy(false);
@@ -126,7 +126,7 @@ VIEWS.cash = {
     const f = cashDay || feed, bills = f.bills || [], open = openBills(f), sum = window.SUMS.day([], bills).p, all = bills.reduce((a, b) => a + b.sum, 0), now = till && !cashDay ? drawerNow() : null;
     const row = (name, n, sign = '') => `<div><dt>${name}</dt><dd>${sign}${num(n)}</dd></div>`;
     const closed = b => `<details class="line done" data-line="b${b.id}"${opened.has('b' + b.id) ? ' open' : ''}><summary><time>${clock(b.at)}</time><b>${esc(b.t)}-stol</b><span class="is">${ways(b.p)}</span><span class="by">${esc(b.w)}</span><i>${money(b.sum)}</i></summary>
-      <div>${b.keys.map(k => f.orders.find(o => o.key === k)).filter(Boolean).map(rows).join('')}<div class="acts"><button type="button" class="btn line small" data-repay="${b.keys[0]}">To‘lov turini tuzatish</button><button type="button" class="btn line small" data-reopen="${b.keys[0]}">Hisobni qayta ochish</button></div></div></details>`;
+      <div>${b.keys.map(k => f.orders.find(o => o.key === k)).filter(Boolean).map(rows).join('')}<div class="acts"><button type="button" class="btn line small" data-check="${b.keys[0]}">Chek</button><button type="button" class="btn line small" data-repay="${b.keys[0]}">To‘lov turini tuzatish</button><button type="button" class="btn line small" data-reopen="${b.keys[0]}">Hisobni qayta ochish</button></div></div></details>`;
     paint(`<div class="head"><h1>Kassa</h1><p>${dayName(f.day || feed.today || '')}${cashDay ? ' kungi hisoblar' : ''}</p>
         ${me.role === 'owner' ? `<label class="day">Kun <input type="date" id="cday" data-f="cday" value="${f.day || ''}" min="2026-12-01" max="${feed.today || ''}"></label>` : ''}${cashDay ? '' : addButtons}</div>
       <div class="till">${cashDay ? '' : `<section class="sales">${!till ? `<p class="none">${esc(tillBad) || 'Hisoblanmoqda…'}${tillBad ? ' <button type="button" class="link" data-retill>Qayta yuklash</button>' : ''}</p>` : `<p class="cap">${till.base ? 'Kassada hozir bo‘lishi kerak' : 'Bugun kassaga tushgan naqd'}</p><p class="hero">${money(now.must)}</p>

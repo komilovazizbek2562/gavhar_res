@@ -54,7 +54,7 @@ async function add(key, o, more = []) {
 }
 
 /* Kun yozuvlari: raqam -> buyurtma, st: holati (new, ok pishyapti, ready tayyor, done berildi, no bekor), rd: tayyor bo‘lgan vaqti,
-   cl: hisobi yopilgan [vaqti, oldingi holati, kim, hisob raqami], pay: hisob to‘lovi { cash, card, app }, no: bekor qilgan [vaqti, kim], tg: guruhga bormagan,
+   cl: hisobi yopilgan [vaqti, oldingi holati, kim, hisob raqami, mehmon bergan naqd], pay: hisob to‘lovi { cash, card, app }, no: bekor qilgan [vaqti, kim], tg: guruhga bormagan,
    mid: guruhdagi xabar raqami. Mehmonning Telegram raqami (u) panelga berilmaydi */
 function listOf(all) {
   return Object.keys(all).filter(k => !k.includes(':')).map(k => ({
@@ -67,13 +67,14 @@ function listOf(all) {
 function billsOf(all) {
   const out = new Map();
   for (const key of Object.keys(all).filter(k => k.startsWith('cl:')).map(k => k.slice(3)).sort()) {
-    const o = all[key], [at, , w, id] = all['cl:' + key];
+    const o = all[key], [at, , w, id, gave] = all['cl:' + key];
     if (!o) continue;
-    const box = id || `${o.t}-${at}`, b = out.get(box) || { id: id || key, t: o.t, at, w, sum: 0, keys: [] };
+    const box = id || `${o.t}-${at}`, b = out.get(box) || { id: id || key, t: o.t, at, w, gave, sum: 0, keys: [] };
     b.keys.push(key); b.sum += full(o);
     out.set(box, b);
   }
-  return [...out.values()].map(b => ({ ...b, p: all['pay:' + b.id] || { cash: b.sum } })).sort((a, b) => b.at - a.at);
+  /* Mehmon bergan pul faqat hammasi naqd to‘langanda ma’noli: to‘lov turi keyin kartaga tuzatilgan bo‘lishi mumkin */
+  return [...out.values()].map(b => { const p = all['pay:' + b.id] || { cash: b.sum }; return { ...b, p, gave: p.cash === b.sum ? b.gave : undefined }; }).sort((a, b) => b.at - a.at);
 }
 
 module.exports = { billsOf, TABLE, CODE, rowsOf, compose, add, listOf, money, esc, clock };

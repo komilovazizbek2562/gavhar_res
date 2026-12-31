@@ -54,7 +54,7 @@ const drawSheet = () => {
       : `<section class="slip ${o.st}"><header><b>${STATE[o.st]}</b><span>${clock(o.at)}, ${from(o)}</span></header>${note(o)}${rows(o)}
         <div class="acts">${o.st === 'ready' ? move(o, 'done', 'Berildi') : ''}${o.st === 'new' || o.st === 'ok' ? move(o, 'done', 'Berildi', 'line') + `<button type="button" class="btn line small" data-cancel="${o.key}">Bekor qilish</button>` : ''}</div></section>`).join('') : '<p class="none">Stol bo‘sh.</p>'}</div>
     <footer>${orders.length ? `<p class="due"><span>${fee ? `Jami, ${orders[0].s}% xizmat bilan` : 'Jami'}</span><b>${money(sum + fee)}</b></p>` : ''}
-      <button type="button" class="btn ${orders.length ? 'line' : 'gold'}" data-sell="${sheet}">Buyurtma qo‘shish</button>${orders.length ? '<button type="button" class="btn gold" data-bill>Hisobni yopish</button>' : ''}</footer>`;
+      <button type="button" class="btn ${orders.length ? 'line' : 'gold'}" data-sell="${sheet}">Buyurtma qo‘shish</button>${orders.length ? '<button type="button" class="btn line" data-precheck>Hisobni chiqarish</button><button type="button" class="btn gold" data-bill>Hisobni yopish</button>' : ''}</footer>`;
   const y = $('sheet').querySelector('.body')?.scrollTop;
   if (fill($('sheet'), html) && y) $('sheet').querySelector('.body').scrollTop = y;
 };
@@ -170,7 +170,7 @@ VIEWS.orders = {
     const f = past || feed, sold = f.orders.filter(o => o.k === 'order' && o.st !== 'no');
     const act = o => { const p = { ...o, day: past ? past.day : '' };
       if (o.k === 'waiter') return o.st === 'new' ? move(p, 'done', 'Bordim') : move(p, 'new', 'Qaytarish', 'line');
-      if (o.cl) return `<button type="button" class="btn line small" data-reopen="${o.key}">Hisobni qayta ochish</button>`;
+      if (o.cl) return `<button type="button" class="btn line small" data-check="${o.key}">Chek</button><button type="button" class="btn line small" data-reopen="${o.key}">Hisobni qayta ochish</button>`;
       if (o.st === 'no') return move(p, 'new', 'Qaytarish', 'line');
       const next = { new: ['ok', 'Qabul qilish'], ok: ['ready', 'Tayyor'], ready: ['done', 'Berildi'] }[o.st];
       return (next ? move(p, ...next) : move(p, 'ok', 'Oshxonaga qaytarish', 'line')) + `<button type="button" class="btn line small" data-cancel="${o.key}">Bekor qilish</button>`; };

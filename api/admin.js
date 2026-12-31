@@ -252,8 +252,8 @@ const payment = (p, due) => {
   return out;
 };
 /* Stol hisobi: keys dagi buyurtmalar bitta hisob bo‘lib yopiladi (on) yoki butun hisob qayta ochiladi.
-   sum: ekranda ko‘ringan jami. Shu orada buyurtma qo‘shilgan yoki boshqa odam yopgan bo‘lsa, pul ikki marta yozilmaydi */
-async function bill({ day, keys, on, p, sum }, who) {
+   gave: mehmon bergan naqd, chekdagi qaytim uchun; hisobdan kam bo‘lsa, yopilmaydi. sum: ekranda ko‘ringan jami. Shu orada buyurtma qo‘shilgan yoki boshqa odam yopgan bo‘lsa, pul ikki marta yozilmaydi */
+async function bill({ day, keys, on, p, sum, gave }, who) {
   const date = dayOf(day, who), today = date === store.day(), list = KEY.orders(date), when = today ? {} : { d: date };
   need(Array.isArray(keys) && keys.length && keys.length <= 200 && keys.every(k => book.CODE.test(String(k))), 'order');
   const all = store.table((await run([['HGETALL', list]]))[0]), mine = [...new Set(keys)].sort(), set = [], drop = [], told = [];
@@ -265,8 +265,10 @@ async function bill({ day, keys, on, p, sum }, who) {
       const due = orders.reduce((a, k) => a + sums.full(all[k]), 0), t = all[mine[0]].t;
       need(orders.length && sum === due && orders.every(k => all[k].t === t), 'moved', 409);
       /* O‘tgan kunning esdan chiqqan hisobi o‘sha kunning puliga yoziladi */
-      const paid = payment(p, due), id = orders[0], at = today ? Date.now() : Math.max(...orders.map(k => all[k].at)) + 1;
-      for (const k of orders) set.push(`cl:${k}`, JSON.stringify([at, all[`st:${k}`] || 'new', who.n, id]));
+      const paid = payment(p, due);
+      if (gave !== undefined) { whole(gave, 0, 1e10, 'money'); need(paid.cash === due, 'pay'); need(gave >= due, 'short'); }
+      const id = orders[0], at = today ? Date.now() : Math.max(...orders.map(k => all[k].at)) + 1;
+      for (const k of orders) set.push(`cl:${k}`, JSON.stringify([at, all[`st:${k}`] || 'new', who.n, id, ...(gave ? [gave] : [])]));
       set.push(`pay:${id}`, JSON.stringify(paid));
       told.push(...trace(who, 'bill', { t, s: due, p: paid, ...when }));
     }
